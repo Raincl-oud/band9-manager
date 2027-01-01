@@ -1,8 +1,11 @@
 # Version Tracker
 
-Current: **0.24.10**
+Current: **0.25.11**
 
 ## History
+- 2027-01-01 | **0.25.11** (from 0.24.10) | `+0M +1m +1f` | Unify Android app icon and web favicon with Swiss Industrial Band 9 visual identity
+  - `minor`: Redesign Android adaptive and monochrome app icons to match the Swiss Industrial web identity
+  - `fix`: Add matching SVG favicon to the web catalog
 - 2027-01-01 | **0.24.10** (from 0.21.10) | `+0M +3m +0f` | Add offline .rpk logo and WatchFace capsule previews in APK plus automatic .rpk icon extraction and live preview in Web Catalog
   - `minor`: Extract and locally cache real .rpk raster logos in Band9 Manager for the staging card and Apps tab with deterministic monogram fallback
   - `minor`: Add mini Band 9 OLED capsule watchface previews in the Faces tab

@@ -6,41 +6,55 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Deep obsidian-slate ambient backdrop -->
+    <!-- Swiss Industrial warm alabaster plate (matches web bg-canvas #F5F3EE / bg-well #ECE9E1) -->
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:startX="18"
+                android:startX="14"
                 android:startY="8"
-                android:endX="94"
+                android:endX="96"
                 android:endY="102"
                 android:type="linear">
-                <item android:color="#FF152236" android:offset="0.0" />
-                <item android:color="#FF0B111C" android:offset="0.48" />
-                <item android:color="#FF05080D" android:offset="1.0" />
+                <item android:color="#FFFAF8F4" android:offset="0.0" />
+                <item android:color="#FFF5F3EE" android:offset="0.50" />
+                <item android:color="#FFE6E1D6" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Subtle cyan radial ambient glow behind capsule -->
-    <path android:pathData="M54,10 A44,44 0 1,0 54,98 A44,44 0 1,0 54,10 Z">
+    <!-- Subtle top-left studio ceramic light -->
+    <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:centerX="54"
-                android:centerY="50"
-                android:gradientRadius="42"
+                android:centerX="34"
+                android:centerY="28"
+                android:gradientRadius="66"
                 android:type="radial">
-                <item android:color="#3022D3EE" android:offset="0.0" />
-                <item android:color="#1234D399" android:offset="0.52" />
-                <item android:color="#000A0E14" android:offset="1.0" />
+                <item android:color="#78FFFFFF" android:offset="0.0" />
+                <item android:color="#00FFFFFF" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Precision faint instrument ring -->
+    <!-- Subtle Swiss drafting centerlines (architectural precision) -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#1A67E8F9"
-        android:strokeWidth="0.9"
-        android:pathData="M54,19 A35,35 0 1,0 54,89 A35,35 0 1,0 54,19 Z" />
+        android:strokeColor="#12111318"
+        android:strokeWidth="0.65"
+        android:pathData="M0,54 L108,54 M54,0 L54,108" />
+
+    <!-- Unclipped precision calibration ring (r=31 fits cleanly inside every adaptive mask) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#18111318"
+        android:strokeWidth="0.75"
+        android:pathData="M54,23 A31,31 0 1,0 54,85 A31,31 0 1,0 54,23 Z" />
+
+    <!-- Subtle cyan east/west alignment ticks on the horizontal axis -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#400891B2"
+        android:strokeWidth="1.15"
+        android:strokeLineCap="round"
+        android:pathData="M23.5,54 L28.5,54 M79.5,54 L84.5,54" />
 </vector>
