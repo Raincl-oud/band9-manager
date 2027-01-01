@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg_canvas</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:colorPrimary">@color/accent_cyan</item>
+        <item name="android:colorAccent">@color/accent_cyan</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:colorControlHighlight">#2222D3EE</item>
+        <item name="android:alertDialogTheme">@style/ObsidianDialogTheme</item>
+    </style>
+
+    <style name="ObsidianDialogTheme" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorBackground">@color/bg_card</item>
+        <item name="android:colorAccent">@color/accent_cyan</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+    </style>
+
+    <color name="bg_canvas">#0A0E14</color>
+    <color name="bg_card">#131922</color>
+    <color name="bg_well">#0C1017</color>
+    <color name="border_subtle">#1E2736</color>
+    <color name="border_card">#252E3D</color>
+    <color name="text_primary">#F1F5F9</color>
+    <color name="text_secondary">#8E9BAD</color>
+    <color name="accent_cyan">#22D3EE</color>
+    <color name="accent_emerald">#34D399</color>
+    <color name="accent_amber">#FBBF24</color>
+    <color name="accent_coral">#F87171</color>
+    <color name="accent_violet">#A78BFA</color>
+    <color name="ink_on_cyan">#051318</color>
+</resources>
