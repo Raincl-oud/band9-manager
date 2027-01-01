@@ -3,19 +3,22 @@ import { inspectRpkFile } from './rpk-inspector.js';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const THEME_STORAGE_KEY = 'band9-theme';
 const LANG_STORAGE_KEY = 'band9-lang';
-const CHECKLIST_STORAGE_KEY = 'band9-setup-checklist';
+const VALID_TABS = new Set(['install', 'catalog', 'docs']);
 
 const I18N = {
   en: {
-    skipToCatalog: 'Skip to catalog',
-    navCatalog: 'Catalog',
-    navSetup: 'Setup Guide',
+    skipToMain: 'Skip to content',
+    tabInstall: 'Install',
+    tabCatalog: 'Catalog',
+    tabDocs: 'Docs',
     navSubmit: 'Submit .rpk',
+    submitCta: 'Submit Your .rpk',
+    submitJoinCta: 'Submit .rpk to Catalog',
     heroTitle: 'Verified QuickApps for Band 9. Installed fully offline.',
     heroLead:
-      'Browse open-source .rpk releases with real SHA-256 checksums, download directly from GitHub, and flash over local Bluetooth using the zero-Internet Android installer.',
+      'Install the zero-Internet Android companion app, browse open-source .rpk releases with real SHA-256 checksums, and flash directly over Bluetooth alongside official Play Store Mi Fitness.',
     downloadApk: 'Download Band9 Manager APK',
-    exploreCatalog: 'Explore Catalog',
+    exploreCatalog: 'Open QuickApp Catalog',
     proofTitle: 'Zero-Internet Proof',
     noInternetBadge: 'NO INTERNET',
     apkShaLabel: 'APK SHA-256',
@@ -25,9 +28,18 @@ const I18N = {
     copySha: 'Copy SHA-256',
     copyShareLink: 'Copy Share Link',
     copyJson: 'Copy JSON',
+    installFlowHeading: 'From APK to Wrist in 3 Steps',
+    installFlowLead: 'No modded Mi Fitness, no root, and no cloud account required.',
+    readFullDocs: 'Read Full Documentation',
+    contributeTitle: 'Built a QuickApp for Band 9?',
+    contributeDesc:
+      'Share your open-source .rpk with the community. Inspect your package locally in the browser to compute its SHA-256 and generate a ready-to-merge catalog entry.',
+    catalogSubmitHeading: 'Want to list your QuickApp here?',
+    catalogSubmitDesc:
+      'Any developer can submit an open-source Band 9 .rpk release. Drop your .rpk file to auto-extract manifest metadata and SHA-256 — zero uploads, direct GitHub PR.',
     catalogHeading: 'QuickApp Catalog',
     bandbbsTitle: 'BandBBS Fallback',
-    bandbbsNote: 'CN community archive — verify Global firmware compatibility',
+    bandbbsNote: 'CN archive — check Global firmware',
     searchPlaceholder: 'Search apps, authors, or packages…',
     catAll: 'All',
     catUtilities: 'Utilities',
@@ -48,26 +60,27 @@ const I18N = {
     offlineLabel: 'Mode',
     offlineYes: 'Offline-Only',
     offlineNo: 'Companion Link',
-    globalLabel: 'Firmware',
-    globalYes: 'Global Ready',
     errorTitle: 'Unable to load catalog.json',
     retry: 'Retry',
     emptyTitle: 'No matching QuickApps',
     emptyDesc: 'Adjust your search terms or switch back to all categories.',
     clearFilters: 'Clear Filters',
-    setupHeading: 'HyperOS & Mi Fitness Setup',
-    setupLead:
-      'Four steps to install verified .rpk packages alongside the official Google Play Store Mi Fitness app — without modded APKs or cloud relays.',
-    progressLabel: 'Checklist Progress',
-    channelNote:
-      'Band9 Manager automatically releases Bluetooth RFCOMM Channel 5 when you leave the app so Mi Fitness notifications and health sync resume uninterrupted.',
+    docsTocTitle: 'On This Page',
+    docsSideNote: 'Need the Android installer first? Grab the signed zero-Internet APK from the Install tab.',
+    goToInstall: 'Go to Install Tab',
+    docsHeading: 'Documentation',
+    docsLead:
+      'Everything you need to run Band9 Manager alongside Play Store Mi Fitness, verify .rpk packages offline, and troubleshoot HyperOS Bluetooth connections.',
+    docsSubmitHeading: 'Ready to publish your .rpk?',
+    docsSubmitDesc:
+      'Use the built-in client-side .rpk inspector to compute SHA-256 and generate a valid docs/data/catalog.json entry for your GitHub Pull Request.',
     handoffTitle: '3-Step Offline Handoff',
     handoff1: 'Download the .rpk from the official GitHub release above and copy its SHA-256.',
     handoff2: 'Open the downloaded file with Band9 Manager (or use Share → Band9 Manager).',
     handoff3: 'Tap Verify Clipboard inside the staging card, confirm the emerald match, and install.',
     footerNote:
       'Direct links to official open-source GitHub releases. Third-party .rpk binaries are never re-hosted without author permission.',
-    footerRepo: 'GitHub Repository',
+    footerRepo: 'GitHub',
     footerBandbbs: 'BandBBS (CN)',
     submitTitle: 'Submit Your .rpk',
     submitLead:
@@ -93,35 +106,136 @@ const I18N = {
     warnInvalidUrls: 'External repository and download URLs must start with https://',
     themeToDark: 'Switch to dark theme',
     themeToLight: 'Switch to light theme',
-    steps: [
+    pageTitles: {
+      install: 'Band9 Manager — Offline Android Installer',
+      catalog: 'QuickApp Catalog — Band9 Manager',
+      docs: 'Documentation — Band9 Manager',
+    },
+    installSteps: [
       {
-        title: 'Keep Play Store Mi Fitness paired normally',
-        desc: 'Do not uninstall or replace Mi Fitness with a modded APK. Pair your Band 9 once inside the official app so your device remains linked.',
+        num: '01',
+        title: 'Install Band9 Manager APK',
+        desc: 'Download the signed zero-Internet APK above and allow installation on Android 8.0+ (API 26–36). Keep official Play Store Mi Fitness installed.',
+        actionLabel: 'Check permissions & architecture →',
+        actionTab: 'docs',
       },
       {
-        title: 'Export the Mi Fitness log once to load your AuthKey',
-        desc: 'In Mi Fitness, export diagnostic logs, then import the .zip inside Band9 Manager. It parses your BLE/SPP AuthKey and historical battery points completely offline.',
+        num: '02',
+        title: 'Import Mi Fitness log once',
+        desc: 'Export a diagnostic log from Mi Fitness and open the .zip in Band9 Manager. Your AuthKey and historical battery snapshots are parsed completely offline.',
+        actionLabel: 'Read HyperOS setup guide →',
+        actionTab: 'docs',
       },
       {
-        title: 'Download a verified .rpk and copy its SHA-256',
-        desc: 'Pick an app from this catalog, download the official GitHub release in your browser, and tap Copy SHA-256 before switching back.',
+        num: '03',
+        title: 'Pick an .rpk and flash over Bluetooth',
+        desc: 'Download any verified QuickApp from the Catalog tab, copy its SHA-256, open it with Band9 Manager, verify the emerald hash match, and install.',
+        actionLabel: 'Browse QuickApp Catalog →',
+        actionTab: 'catalog',
+      },
+    ],
+    docsSections: [
+      {
+        id: 'setup-guide',
+        tocLabel: 'HyperOS & Mi Fitness Setup',
+        title: 'HyperOS & Mi Fitness Setup',
+        intro:
+          'Band9 Manager is designed to coexist cleanly with the official Google Play Store Mi Fitness app — no modded APK, no root access, and no cloud relay.',
+        steps: [
+          {
+            title: 'Keep Play Store Mi Fitness paired normally',
+            desc: 'Pair your Xiaomi Smart Band 9 inside the official Mi Fitness app once so notifications, firmware sync, and health data stay intact.',
+          },
+          {
+            title: 'Export Mi Fitness diagnostic logs once',
+            desc: 'In Mi Fitness, trigger diagnostic log export, then import the resulting .zip inside Band9 Manager. Both 3.33+ and 3.60+ redacted-MAC log formats are parsed locally to load your AuthKey and wearable battery history.',
+          },
+          {
+            title: 'Pause Channel 5 contention only if needed',
+            desc: 'On HyperOS, Mi Fitness aggressively reconnects to Bluetooth RFCOMM Channel 5 every few seconds. Use the built-in Mi Fitness App Info shortcut in Band9 Manager to temporarily disable Nearby Devices while flashing, then re-enable it afterward.',
+          },
+          {
+            title: 'Download .rpk and open with Band9 Manager',
+            desc: 'Open the Catalog tab (the in-app Catalog button jumps directly to ?tab=catalog), download a verified GitHub release .rpk, copy its SHA-256, and open or share the file into Band9 Manager.',
+          },
+        ],
+        callout:
+          'Band9 Manager automatically releases Bluetooth RFCOMM Channel 5 when you leave the app (onStop), so Mi Fitness resumes notifications and health sync without background battery drain.',
       },
       {
-        title: 'Open or Share the .rpk into Band9 Manager',
-        desc: 'Choose Open with Band9 Manager (or Share → Band9 Manager). Tap Verify Clipboard on the staging card to confirm an emerald match, then install over Bluetooth.',
+        id: 'offline-handoff',
+        tocLabel: 'Offline SHA-256 Verification',
+        title: 'Offline SHA-256 Verification Flow',
+        intro:
+          'Because Band9 Manager declares zero INTERNET permission, downloading happens in your browser while cryptographic verification and flashing happen completely offline.',
+        steps: [
+          {
+            title: 'Copy SHA-256 from the catalog',
+            desc: 'Tap Copy SHA-256 inside any app detail sheet before or after downloading the official GitHub Release .rpk file.',
+          },
+          {
+            title: 'Stage via Open With or Share',
+            desc: 'Tap the downloaded .rpk file and pick Band9 Manager. The app parses manifest.json safely (512 KB decompression cap) and computes the file SHA-256 locally in a staging card — it never auto-flashes blindly.',
+          },
+          {
+            title: 'Confirm emerald match before flashing',
+            desc: 'Tap Verify Clipboard on the staging card. A matching hash highlights emerald; a mismatch displays a red warning and requires explicit override confirmation.',
+          },
+        ],
+      },
+      {
+        id: 'architecture',
+        tocLabel: 'Permissions & Architecture',
+        title: 'Zero-Internet Permissions & Architecture',
+        intro:
+          'Every permission declared in AndroidManifest.xml is auditable via aapt2 dump permissions and strictly scoped to local Bluetooth Classic SPP communication.',
+        kv: [
+          ['BLUETOOTH / BLUETOOTH_ADMIN', 'Legacy Bluetooth Classic RFCOMM access on Android 8–11 (maxSdkVersion 30).'],
+          ['BLUETOOTH_CONNECT', 'Connects to your already-bonded Xiaomi Smart Band 9 on Android 12+ (API 31–36).'],
+          ['BLUETOOTH_SCAN (neverForLocation)', 'Discovers bonded devices without requesting GPS or location permissions.'],
+          ['INTERNET / FOREGROUND_SERVICE', 'Not declared. Zero network sockets, zero telemetry, zero persistent background wakelocks.'],
+          ['Battery Health Telemetry', 'Computes honest discharge-cycle drain from local snapshots, Band 9 lastChargeTs, and optional Mi Fitness log imports.'],
+        ],
+      },
+      {
+        id: 'troubleshooting',
+        tocLabel: 'Troubleshooting & FAQ',
+        title: 'Troubleshooting & FAQ',
+        intro: 'Verified fixes for common HyperOS and Xiaomi Smart Band 9 Global (M2345B1) edge cases.',
+        faqs: [
+          {
+            q: 'Connection log shows "read failed, socket might closed or timeout, read ret: -1"',
+            a: 'Play Store Mi Fitness 3.60+ retries RFCOMM Channel 5 every 2–4 seconds and respawns after Force Stop. Open the Mi Fitness shortcut inside Band9 Manager, temporarily switch off the Nearby Devices permission while installing/removing QuickApps, then turn it back on when finished.',
+          },
+          {
+            q: 'Mi Fitness 3.60+ logs show only the last two MAC bytes (e.g., "71:06")',
+            a: 'Band9 Manager automatically extracts the suffix MAC from Mi Fitness 3.60+ logs and resolves it against your phone’s bonded Bluetooth devices list once Bluetooth permission is granted.',
+          },
+          {
+            q: 'Android says "App not installed as package conflicts with an existing package"',
+            a: 'Release builds (v0.15.7+) use a persistent release signing key instead of the early debug key. Uninstall the older debug build once, install the release APK, and all future updates will upgrade in-place.',
+          },
+          {
+            q: 'Why is the Delete button blocked on certain watchfaces?',
+            a: 'Deleting the currently active or system-protected watchface can cause reboot loops on Vela OS. Switch to another watchface first before removing the old one.',
+          },
+        ],
       },
     ],
   },
   id: {
-    skipToCatalog: 'Langsung ke katalog',
-    navCatalog: 'Katalog',
-    navSetup: 'Panduan Setup',
+    skipToMain: 'Langsung ke konten',
+    tabInstall: 'Install',
+    tabCatalog: 'Katalog',
+    tabDocs: 'Dokumentasi',
     navSubmit: 'Kirim .rpk',
+    submitCta: 'Kirim .rpk Anda',
+    submitJoinCta: 'Submit .rpk ke Katalog',
     heroTitle: 'QuickApp Terverifikasi untuk Band 9. Pasang Sepenuhnya Offline.',
     heroLead:
-      'Jelajahi rilis .rpk open-source lengkap dengan checksum SHA-256 asli, unduh langsung dari GitHub, dan pasang lewat Bluetooth menggunakan installer Android tanpa izin Internet.',
+      'Pasang aplikasi pendamping Android tanpa izin Internet, jelajahi rilis .rpk open-source lengkap dengan SHA-256 asli, dan flash langsung lewat Bluetooth berdampingan dengan Mi Fitness Play Store.',
     downloadApk: 'Unduh APK Band9 Manager',
-    exploreCatalog: 'Lihat Katalog',
+    exploreCatalog: 'Buka Katalog QuickApp',
     proofTitle: 'Bukti Tanpa Internet',
     noInternetBadge: 'NO INTERNET',
     apkShaLabel: 'SHA-256 APK',
@@ -131,9 +245,18 @@ const I18N = {
     copySha: 'Salin SHA-256',
     copyShareLink: 'Salin Tautan',
     copyJson: 'Salin JSON',
+    installFlowHeading: 'Dari APK ke Band 9 dalam 3 Langkah',
+    installFlowLead: 'Tanpa Mi Fitness modifikasi, tanpa root, dan tanpa akun cloud.',
+    readFullDocs: 'Baca Dokumentasi Lengkap',
+    contributeTitle: 'Punya QuickApp buatan sendiri untuk Band 9?',
+    contributeDesc:
+      'Bagikan file .rpk open-source Anda ke komunitas. Periksa paket langsung di browser untuk menghitung SHA-256 otomatis dan buat entri katalog siap Pull Request.',
+    catalogSubmitHeading: 'Ingin aplikasi .rpk Anda masuk katalog ini?',
+    catalogSubmitDesc:
+      'Semua developer bisa mengirimkan rilis .rpk open-source untuk Band 9. Tarik file .rpk untuk membaca metadata manifest & SHA-256 secara lokal — tanpa upload file, langsung PR ke GitHub.',
     catalogHeading: 'Katalog QuickApp',
     bandbbsTitle: 'Cadangan BandBBS',
-    bandbbsNote: 'Arsip komunitas CN — pastikan kompatibel dengan firmware Global',
+    bandbbsNote: 'Arsip CN — cek kompatibilitas Global',
     searchPlaceholder: 'Cari aplikasi, pembuat, atau nama paket…',
     catAll: 'Semua',
     catUtilities: 'Utilitas',
@@ -154,26 +277,27 @@ const I18N = {
     offlineLabel: 'Mode',
     offlineYes: 'Offline Penuh',
     offlineNo: 'Butuh Pendamping',
-    globalLabel: 'Firmware',
-    globalYes: 'Global Siap',
     errorTitle: 'Gagal memuat catalog.json',
     retry: 'Coba Lagi',
     emptyTitle: 'Tidak ada QuickApp yang cocok',
     emptyDesc: 'Ubah kata kunci pencarian atau kembali ke semua kategori.',
     clearFilters: 'Reset Filter',
-    setupHeading: 'Setup HyperOS & Mi Fitness',
-    setupLead:
-      'Empat langkah memasang paket .rpk terverifikasi berdampingan dengan Mi Fitness resmi Play Store — tanpa APK modifikasi atau relay cloud.',
-    progressLabel: 'Progres Checklist',
-    channelNote:
-      'Band9 Manager otomatis melepas Bluetooth RFCOMM Channel 5 saat Anda keluar dari aplikasi agar notifikasi dan sinkronisasi Mi Fitness tetap berjalan lancar.',
+    docsTocTitle: 'Daftar Isi',
+    docsSideNote: 'Belum pasang aplikasi Android-nya? Ambil APK bertanda tangan tanpa izin Internet di tab Install.',
+    goToInstall: 'Ke Tab Install',
+    docsHeading: 'Dokumentasi',
+    docsLead:
+      'Panduan lengkap menjalankan Band9 Manager berdampingan dengan Mi Fitness Play Store, verifikasi SHA-256 offline, serta solusi kendala Bluetooth di HyperOS.',
+    docsSubmitHeading: 'Siap mempublikasikan .rpk Anda?',
+    docsSubmitDesc:
+      'Gunakan inspektor .rpk bawaan di browser untuk menghitung SHA-256 dan menghasilkan potongan JSON docs/data/catalog.json untuk GitHub Pull Request.',
     handoffTitle: '3 Langkah Handoff Offline',
     handoff1: 'Unduh file .rpk dari rilis resmi GitHub di atas lalu salin hash SHA-256.',
     handoff2: 'Buka file yang diunduh dengan Band9 Manager (atau pilih Bagikan → Band9 Manager).',
     handoff3: 'Ketuk Verify Clipboard di kartu staging, pastikan cocok (hijau), lalu pasang.',
     footerNote:
       'Tautan langsung ke rilis open-source resmi di GitHub. Binary .rpk pihak ketiga tidak pernah di-host ulang tanpa izin pembuatnya.',
-    footerRepo: 'Repositori GitHub',
+    footerRepo: 'GitHub',
     footerBandbbs: 'BandBBS (CN)',
     submitTitle: 'Kirim .rpk Anda',
     submitLead:
@@ -199,36 +323,151 @@ const I18N = {
     warnInvalidUrls: 'URL repositori dan unduhan harus diawali https://',
     themeToDark: 'Ganti ke tema gelap',
     themeToLight: 'Ganti ke tema terang',
-    steps: [
+    pageTitles: {
+      install: 'Band9 Manager — Installer Android Offline',
+      catalog: 'Katalog QuickApp — Band9 Manager',
+      docs: 'Dokumentasi — Band9 Manager',
+    },
+    installSteps: [
       {
-        title: 'Biarkan Mi Fitness Play Store tetap terpasang',
-        desc: 'Jangan ganti Mi Fitness dengan APK modifikasi. Pasangkan Band 9 sekali di aplikasi resmi agar koneksi perangkat tetap aman.',
+        num: '01',
+        title: 'Pasang APK Band9 Manager',
+        desc: 'Unduh APK resmi tanpa izin Internet di atas dan pasang di Android 8.0+ (API 26–36). Biarkan Mi Fitness resmi Play Store tetap terpasang.',
+        actionLabel: 'Lihat detail izin & arsitektur →',
+        actionTab: 'docs',
       },
       {
-        title: 'Ekspor log Mi Fitness sekali untuk memuat AuthKey',
-        desc: 'Di Mi Fitness, ekspor log diagnostik lalu impor file .zip ke Band9 Manager. AuthKey dan riwayat baterai dibaca sepenuhnya secara offline.',
+        num: '02',
+        title: 'Impor log Mi Fitness sekali',
+        desc: 'Ekspor log diagnostik dari Mi Fitness lalu impor file .zip ke Band9 Manager. AuthKey dan riwayat baterai terbaca sepenuhnya secara offline.',
+        actionLabel: 'Baca panduan setup HyperOS →',
+        actionTab: 'docs',
       },
       {
-        title: 'Unduh .rpk terverifikasi dan salin SHA-256',
-        desc: 'Pilih aplikasi dari katalog ini, unduh dari rilis resmi GitHub di browser, lalu ketuk Salin SHA-256 sebelum berpindah aplikasi.',
+        num: '03',
+        title: 'Pilih .rpk dan flash lewat Bluetooth',
+        desc: 'Unduh QuickApp terverifikasi dari tab Katalog, salin SHA-256, buka dengan Band9 Manager, pastikan cocok hijau, lalu pasang ke Band 9.',
+        actionLabel: 'Jelajahi Katalog QuickApp →',
+        actionTab: 'catalog',
+      },
+    ],
+    docsSections: [
+      {
+        id: 'setup-guide',
+        tocLabel: 'Setup HyperOS & Mi Fitness',
+        title: 'Setup HyperOS & Mi Fitness',
+        intro:
+          'Band9 Manager dirancang berjalan berdampingan dengan Mi Fitness resmi Play Store — tanpa APK modifikasi, tanpa root, dan tanpa relay cloud.',
+        steps: [
+          {
+            title: 'Biarkan Mi Fitness Play Store tetap terhubung normal',
+            desc: 'Pasangkan Xiaomi Smart Band 9 di aplikasi Mi Fitness resmi agar notifikasi, sinkronisasi firmware, dan data kesehatan tetap berjalan.',
+          },
+          {
+            title: 'Ekspor log diagnostik Mi Fitness sekali',
+            desc: 'Di Mi Fitness, lakukan ekspor log diagnostik lalu impor file .zip ke Band9 Manager. Format log versi 3.33+ maupun 3.60+ (MAC tersensor) dibaca lokal untuk mengambil AuthKey dan riwayat baterai.',
+          },
+          {
+            title: 'Jeda rebutan Channel 5 hanya saat diperlukan',
+            desc: 'Di HyperOS, Mi Fitness terus mencoba menyambung ulang RFCOMM Channel 5 setiap beberapa detik. Gunakan pintasan App Info Mi Fitness di dalam Band9 Manager untuk mematikan sementara izin Perangkat Terdekat (Nearby Devices) saat flashing, lalu nyalakan lagi setelah selesai.',
+          },
+          {
+            title: 'Unduh .rpk dan buka dengan Band9 Manager',
+            desc: 'Buka tab Katalog (tombol Catalog di aplikasi otomatis mengarah ke ?tab=catalog), unduh file .rpk dari rilis resmi GitHub, salin SHA-256, lalu buka atau bagikan file ke Band9 Manager.',
+          },
+        ],
+        callout:
+          'Band9 Manager otomatis melepas Bluetooth RFCOMM Channel 5 saat Anda keluar dari aplikasi (onStop), sehingga notifikasi dan sinkronisasi Mi Fitness langsung pulih tanpa menguras baterai.',
       },
       {
-        title: 'Buka atau Bagikan .rpk ke Band9 Manager',
-        desc: 'Pilih Buka dengan Band9 Manager (atau Bagikan → Band9 Manager). Ketuk Verify Clipboard untuk memastikan kecocokan hijau, lalu pasang via Bluetooth.',
+        id: 'offline-handoff',
+        tocLabel: 'Verifikasi SHA-256 Offline',
+        title: 'Alur Verifikasi SHA-256 Offline',
+        intro:
+          'Karena Band9 Manager memiliki 0 izin INTERNET, proses unduhan dilakukan lewat browser sementara verifikasi kriptografi dan pemasangan berlangsung 100% offline.',
+        steps: [
+          {
+            title: 'Salin SHA-256 dari katalog',
+            desc: 'Ketuk Salin SHA-256 pada detail aplikasi sebelum atau sesudah mengunduh file .rpk dari rilis resmi GitHub.',
+          },
+          {
+            title: 'Staging lewat Buka Dengan atau Bagikan',
+            desc: 'Ketuk file .rpk hasil unduhan lalu pilih Band9 Manager. Aplikasi membaca manifest.json secara aman (batas dekompresi 512 KB) dan menghitung SHA-256 lokal di kartu staging — tidak pernah auto-flash sembarangan.',
+          },
+          {
+            title: 'Konfirmasi kecocokan hijau sebelum memasang',
+            desc: 'Ketuk Verify Clipboard di kartu staging. Hash yang cocok menyala hijau; jika berbeda muncul peringatan merah yang mewajibkan konfirmasi ulang.',
+          },
+        ],
+      },
+      {
+        id: 'architecture',
+        tocLabel: 'Izin & Arsitektur',
+        title: 'Izin Tanpa Internet & Arsitektur',
+        intro:
+          'Semua izin di AndroidManifest.xml dapat diaudit lewat aapt2 dump permissions dan dibatasi ketat untuk komunikasi Bluetooth Classic SPP lokal.',
+        kv: [
+          ['BLUETOOTH / BLUETOOTH_ADMIN', 'Akses Bluetooth Classic RFCOMM untuk Android 8–11 (maxSdkVersion 30).'],
+          ['BLUETOOTH_CONNECT', 'Menghubungkan ke Xiaomi Smart Band 9 yang sudah ter-pair di Android 12+ (API 31–36).'],
+          ['BLUETOOTH_SCAN (neverForLocation)', 'Memindai perangkat ter-pair tanpa meminta izin lokasi/GPS.'],
+          ['INTERNET / FOREGROUND_SERVICE', 'Tidak dideklarasikan. Nol koneksi jaringan, nol telemetri, nol wakelock latar belakang.'],
+          ['Telemetri Kesehatan Baterai', 'Menghitung laju konsumsi baterai secara jujur dari snapshot lokal, lastChargeTs Band 9, serta impor opsional riwayat log Mi Fitness.'],
+        ],
+      },
+      {
+        id: 'troubleshooting',
+        tocLabel: 'Pemecahan Masalah & FAQ',
+        title: 'Pemecahan Masalah & FAQ',
+        intro: 'Solusi terverifikasi untuk kendala umum HyperOS dan Xiaomi Smart Band 9 Global (M2345B1).',
+        faqs: [
+          {
+            q: 'Log koneksi menampilkan "read failed, socket might closed or timeout, read ret: -1"',
+            a: 'Mi Fitness Play Store 3.60+ otomatis mencoba ulang RFCOMM Channel 5 setiap 2–4 detik dan aktif kembali setelah Paksa Berhenti. Gunakan tombol pintasan Mi Fitness di Band9 Manager, matikan sementara izin Perangkat Terdekat (Nearby Devices) selama memasang/menghapus QuickApp, lalu aktifkan kembali setelah selesai.',
+          },
+          {
+            q: 'Log Mi Fitness 3.60+ hanya mencatat 2 byte terakhir MAC (mis. "71:06")',
+            a: 'Band9 Manager otomatis mengekstrak akhiran MAC dari log Mi Fitness 3.60+ dan mencocokkannya dengan daftar perangkat Bluetooth ter-pair di ponsel Anda setelah izin Bluetooth diberikan.',
+          },
+          {
+            q: 'Android menolak install dengan pesan "konflik dengan paket yang sudah ada"',
+            a: 'Versi rilis (v0.15.7+) memakai kunci tanda tangan rilis permanen, berbeda dari versi debug awal. Hapus sekali versi debug lama, lalu pasang APK rilis — pembaruan berikutnya bisa langsung menimpa tanpa uninstall.',
+          },
+          {
+            q: 'Kenapa tombol Hapus diblokir pada watchface tertentu?',
+            a: 'Menghapus watchface yang sedang aktif atau bawaan sistem berisiko membuat Vela OS reboot loop. Ganti ke watchface lain dulu sebelum menghapus yang lama.',
+          },
+        ],
       },
     ],
   },
 };
 
+function resolveInitialTab() {
+  const fromAttr = document.documentElement.dataset.tab;
+  if (VALID_TABS.has(fromAttr)) return fromAttr;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('app')) return 'catalog';
+    const qTab = (params.get('tab') || '').toLowerCase();
+    if (VALID_TABS.has(qTab)) return qTab;
+    const hash = (window.location.hash || '').replace(/^#/, '').toLowerCase();
+    if (VALID_TABS.has(hash)) return hash;
+    if (hash === 'setup') return 'docs';
+  } catch {
+    // Fallback to install.
+  }
+  return 'install';
+}
+
 const state = {
   lang: readStorage(LANG_STORAGE_KEY) === 'id' ? 'id' : 'en',
   theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+  tab: resolveInitialTab(),
   filter: 'all',
   query: '',
   catalog: null,
   selectedAppId: null,
   activeDetailApp: null,
-  checklist: readChecklist(),
   inspectedRpk: null,
   activeScreenAnim: null,
 };
@@ -248,15 +487,6 @@ function writeStorage(key, value) {
     localStorage.setItem(key, value);
   } catch {
     // Ignore storage quota/privacy mode failures.
-  }
-}
-
-function readChecklist() {
-  try {
-    const raw = JSON.parse(readStorage(CHECKLIST_STORAGE_KEY) || '[]');
-    return Array.isArray(raw) ? raw.slice(0, 4).map(Boolean) : [false, false, false, false];
-  } catch {
-    return [false, false, false, false];
   }
 }
 
@@ -339,6 +569,51 @@ function clearNode(node) {
   }
 }
 
+function buildTabUrl(tab, appId = null) {
+  const params = new URLSearchParams();
+  params.set('tab', tab);
+  if (tab === 'catalog' && appId) {
+    params.set('app', appId);
+  }
+  return `${window.location.pathname}?${params.toString()}`;
+}
+
+function switchTab(nextTab, { updateHistory = true, scrollToTop = true, preserveAppParam = false } = {}) {
+  const tab = VALID_TABS.has(nextTab) ? nextTab : 'install';
+  state.tab = tab;
+  document.documentElement.dataset.tab = tab;
+
+  document.querySelectorAll('.primary-tab[data-nav-tab]').forEach((link) => {
+    const active = link.dataset.navTab === tab;
+    if (active) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
+
+  const titles = I18N[state.lang].pageTitles;
+  if (titles && titles[tab]) {
+    document.title = titles[tab];
+  }
+
+  if (updateHistory && window.history && typeof window.history.pushState === 'function') {
+    const appId = preserveAppParam && state.activeDetailApp ? state.activeDetailApp.id : null;
+    const targetUrl = buildTabUrl(tab, appId);
+    if (`${window.location.pathname}${window.location.search}` !== targetUrl) {
+      window.history.pushState({ tab }, '', targetUrl);
+    }
+  }
+
+  if (tab === 'catalog') {
+    requestAnimationFrame(() => updateFilterPill());
+  }
+
+  if (scrollToTop) {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+}
+
 function makeMiniIcon(kind) {
   const colorMap = {
     klikband: '#22D3EE',
@@ -389,10 +664,8 @@ function renderBandPreview(svgRoot, app, animate = false) {
 
   clearNode(svgRoot);
 
-  // True black OLED background
   svgRoot.appendChild(svgEl('rect', { x: 0, y: 0, width: 192, height: 490, fill: '#000000' }));
 
-  // Subtle top radial tint using app accent
   const defs = svgEl('defs', null,
     svgEl('radialGradient', { id: `oledGlow-${svgRoot.id}`, cx: '50%', cy: '18%', r: '58%' },
       svgEl('stop', { offset: '0%', 'stop-color': accent, 'stop-opacity': '0.18' }),
@@ -404,23 +677,19 @@ function renderBandPreview(svgRoot, app, animate = false) {
 
   const stageGroup = svgEl('g');
 
-  // Status bar
   stageGroup.appendChild(svgEl('text', {
     x: 96, y: 38, 'text-anchor': 'middle', fill: '#E2E8F0',
     'font-family': mono, 'font-size': 15, 'font-weight': 700, 'letter-spacing': '0.04em',
   }, timeText));
 
-  // Small battery capsule indicator
   stageGroup.appendChild(svgEl('rect', { x: 80, y: 47, width: 28, height: 7, rx: 3.5, fill: '#1E293B' }));
   stageGroup.appendChild(svgEl('rect', { x: 80, y: 47, width: 22, height: 7, rx: 3.5, fill: '#34D399' }));
 
-  // App header title
   stageGroup.appendChild(svgEl('text', {
     x: 96, y: 92, 'text-anchor': 'middle', fill: accent,
     'font-family': sans, 'font-size': 17, 'font-weight': 800, 'letter-spacing': '0.02em',
   }, titleText));
 
-  // App-specific visual centerpiece (y: 112..300)
   if (kind === 'klikband') {
     stageGroup.appendChild(svgEl('circle', { cx: 96, cy: 198, r: 66, fill: '#08131A', stroke: '#1E293B', 'stroke-width': 6 }));
     stageGroup.appendChild(svgEl('circle', {
@@ -439,7 +708,6 @@ function renderBandPreview(svgRoot, app, animate = false) {
     stageGroup.appendChild(svgEl('circle', { cx: 96, cy: 194, r: 60, fill: '#12151C', stroke: '#283040', 'stroke-width': 2 }));
     stageGroup.appendChild(svgEl('circle', { cx: 96, cy: 194, r: 30, fill: accent }));
     stageGroup.appendChild(svgEl('polygon', { points: '90,181 110,194 90,207', fill: '#070A0F' }));
-    // Directional indicators
     stageGroup.appendChild(svgEl('path', { d: 'M96 146l-7 8h14z', fill: '#94A3B8' }));
     stageGroup.appendChild(svgEl('path', { d: 'M96 242l-7-8h14z', fill: '#94A3B8' }));
     stageGroup.appendChild(svgEl('path', { d: 'M48 194l8-7v14z', fill: '#94A3B8' }));
@@ -477,7 +745,6 @@ function renderBandPreview(svgRoot, app, animate = false) {
     stageGroup.appendChild(svgEl('rect', { x: 34, y: 222, width: 124, height: 6, rx: 3, fill: '#1E293B' }));
     stageGroup.appendChild(svgEl('rect', { x: 34, y: 222, width: 76, height: 6, rx: 3, fill: accent }));
   } else if (kind === 'wristpass') {
-    // High-contrast crisp white QR card simulating 100% OLED brightness
     stageGroup.appendChild(svgEl('rect', { x: 28, y: 118, width: 136, height: 136, rx: 14, fill: '#FFFFFF' }));
     const qrStartX = 42;
     const qrStartY = 132;
@@ -522,7 +789,6 @@ function renderBandPreview(svgRoot, app, animate = false) {
       x: 96, y: 188, 'text-anchor': 'middle', fill: '#F8FAFC',
       'font-family': mono, 'font-size': 36, 'font-weight': 800,
     }, metricText));
-    // Set completion segments
     for (let i = 0; i < 4; i += 1) {
       stageGroup.appendChild(svgEl('rect', {
         x: 32 + i * 33, y: 212, width: 27, height: 10, rx: 3,
@@ -545,7 +811,6 @@ function renderBandPreview(svgRoot, app, animate = false) {
     }, metricLabel));
   }
 
-  // Telemetry / Metadata rows
   rows.forEach((row, idx) => {
     const ry = 300 + idx * 44;
     stageGroup.appendChild(svgEl('rect', { x: 18, y: ry, width: 156, height: 34, rx: 10, fill: '#0E141E' }));
@@ -559,14 +824,12 @@ function renderBandPreview(svgRoot, app, animate = false) {
     }, String(row.value || '')));
   });
 
-  // Pill CTA button
   stageGroup.appendChild(svgEl('rect', { x: 24, y: 404, width: 144, height: 42, rx: 21, fill: accent }));
   stageGroup.appendChild(svgEl('text', {
     x: 96, y: 430, 'text-anchor': 'middle', fill: '#05080D',
     'font-family': sans, 'font-size': 13, 'font-weight': 800, 'letter-spacing': '0.06em',
   }, ctaText));
 
-  // Bottom home gesture bar
   stageGroup.appendChild(svgEl('rect', { x: 70, y: 468, width: 52, height: 4, rx: 2, fill: '#334155' }));
 
   svgRoot.appendChild(stageGroup);
@@ -580,7 +843,7 @@ function renderBandPreview(svgRoot, app, animate = false) {
         { opacity: 0.25, transform: 'scale(0.96)' },
         { opacity: 1, transform: 'scale(1)' },
       ],
-      { duration: 180, easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)' }
+      { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
     );
     stageGroup.style.transformOrigin = '96px 245px';
     if (svgRoot === dom.heroBandSvg) {
@@ -698,6 +961,101 @@ function updateThemeButtonAria() {
   dom.themeToggle.setAttribute('title', label);
 }
 
+function renderInstallSteps() {
+  if (!dom.installStepsGrid) return;
+  clearNode(dom.installStepsGrid);
+  const steps = I18N[state.lang].installSteps;
+  steps.forEach((step) => {
+    const li = el('li', { className: 'install-step' },
+      el('span', { className: 'install-step-num', textContent: step.num }),
+      el('h3', { className: 'install-step-title', textContent: step.title }),
+      el('p', { className: 'install-step-desc', textContent: step.desc }),
+      el('a', {
+        className: 'install-step-action',
+        href: `?tab=${step.actionTab}`,
+        dataset: { navTab: step.actionTab },
+        textContent: step.actionLabel,
+      })
+    );
+    dom.installStepsGrid.appendChild(li);
+  });
+}
+
+function renderDocumentation() {
+  if (!dom.docsToc || !dom.docsContent) return;
+  clearNode(dom.docsToc);
+  clearNode(dom.docsContent);
+
+  const sections = I18N[state.lang].docsSections;
+  sections.forEach((sec) => {
+    dom.docsToc.appendChild(
+      el('a', {
+        className: 'docs-toc-link',
+        href: `#${sec.id}`,
+        textContent: sec.tocLabel,
+      })
+    );
+
+    const sectionEl = el('section', { className: 'doc-section', id: sec.id },
+      el('h2', { className: 'doc-h2', textContent: sec.title }),
+      el('p', { className: 'doc-p', textContent: sec.intro })
+    );
+
+    if (Array.isArray(sec.steps)) {
+      const list = el('ol', { className: 'doc-steps' });
+      sec.steps.forEach((step, idx) => {
+        list.appendChild(
+          el('li', { className: 'doc-step-item' },
+            el('span', { className: 'doc-step-index', textContent: String(idx + 1) }),
+            el('div', { className: 'doc-step-body' },
+              el('h3', { className: 'doc-step-title', textContent: step.title }),
+              el('p', { className: 'doc-step-desc', textContent: step.desc })
+            )
+          )
+        );
+      });
+      sectionEl.appendChild(list);
+    }
+
+    if (sec.callout) {
+      const infoIcon = svgEl('svg', {
+        width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none',
+        stroke: 'currentColor', 'stroke-width': 1.9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
+      }, svgEl('circle', { cx: 12, cy: 12, r: 9 }), svgEl('path', { d: 'M12 8v4M12 16h.01' }));
+      sectionEl.appendChild(
+        el('div', { className: 'doc-callout' }, infoIcon, el('p', { textContent: sec.callout }))
+      );
+    }
+
+    if (Array.isArray(sec.kv)) {
+      const dl = el('dl', { className: 'doc-kv-list' });
+      sec.kv.forEach(([k, v]) => {
+        dl.appendChild(
+          el('div', { className: 'doc-kv-row' },
+            el('dt', { textContent: k }),
+            el('dd', { textContent: v })
+          )
+        );
+      });
+      sectionEl.appendChild(dl);
+    }
+
+    if (Array.isArray(sec.faqs)) {
+      const faqWrap = el('div', { className: 'doc-faq-list' });
+      sec.faqs.forEach((item, idx) => {
+        const details = el('details', { className: 'doc-faq', open: idx === 0 },
+          el('summary', { textContent: item.q }),
+          el('div', { className: 'doc-faq-body' }, el('p', { textContent: item.a }))
+        );
+        faqWrap.appendChild(details);
+      });
+      sectionEl.appendChild(faqWrap);
+    }
+
+    dom.docsContent.appendChild(sectionEl);
+  });
+}
+
 function applyLanguage(nextLang) {
   state.lang = nextLang === 'id' ? 'id' : 'en';
   document.documentElement.lang = state.lang;
@@ -717,10 +1075,16 @@ function applyLanguage(nextLang) {
     }
   });
 
+  const titles = I18N[state.lang].pageTitles;
+  if (titles && titles[state.tab]) {
+    document.title = titles[state.tab];
+  }
+
   dom.searchInput.setAttribute('placeholder', t('searchPlaceholder'));
   updateThemeButtonAria();
   renderApkProof();
-  renderChecklist();
+  renderInstallSteps();
+  renderDocumentation();
 
   if (state.catalog) {
     renderHeroSwitcher();
@@ -736,11 +1100,14 @@ function applyLanguage(nextLang) {
 
 function updateFilterPill() {
   const activeTab = dom.filterWrap.querySelector(`.filter-tab[data-filter="${state.filter}"]`);
-  if (!activeTab || !dom.filterPill) return;
+  if (!activeTab || !dom.filterPill || activeTab.offsetWidth === 0) return;
   const left = activeTab.offsetLeft;
   const width = activeTab.offsetWidth;
   dom.filterPill.style.width = `${width}px`;
   dom.filterPill.style.transform = `translateX(${left}px)`;
+  if (!dom.filterWrap.classList.contains('is-ready')) {
+    requestAnimationFrame(() => dom.filterWrap.classList.add('is-ready'));
+  }
 }
 
 function renderApkProof() {
@@ -1027,7 +1394,7 @@ function openDetailDialog(app, syncUrl = true) {
   populateDetailDialog(app);
 
   if (syncUrl && window.history && typeof window.history.replaceState === 'function') {
-    window.history.replaceState(null, '', `?app=${encodeURIComponent(app.id)}`);
+    window.history.replaceState({ tab: state.tab }, '', buildTabUrl('catalog', app.id));
   }
 
   if (!dom.detailDialog.open) {
@@ -1040,43 +1407,6 @@ function openSubmitDialog() {
   if (!dom.submitDialog.open) {
     dom.submitDialog.showModal();
   }
-}
-
-function renderChecklist() {
-  clearNode(dom.setupChecklist);
-  const steps = I18N[state.lang].steps;
-  steps.forEach((step, idx) => {
-    const done = Boolean(state.checklist[idx]);
-    const input = el('input', {
-      type: 'checkbox',
-      className: 'check-input',
-      checked: done,
-      onChange: (e) => {
-        state.checklist[idx] = e.target.checked;
-        writeStorage(CHECKLIST_STORAGE_KEY, JSON.stringify(state.checklist));
-        li.classList.toggle('is-done', e.target.checked);
-        updateChecklistProgress();
-      },
-    });
-    const li = el('li', { className: `check-step${done ? ' is-done' : ''}` },
-      el('label', { className: 'check-label' },
-        input,
-        el('div', { className: 'check-content' },
-          el('span', { className: 'check-title', textContent: step.title }),
-          el('span', { className: 'check-desc', textContent: step.desc })
-        )
-      )
-    );
-    dom.setupChecklist.appendChild(li);
-  });
-  updateChecklistProgress();
-}
-
-function updateChecklistProgress() {
-  const doneCount = state.checklist.filter(Boolean).length;
-  dom.setupProgressText.textContent = `${doneCount} / 4`;
-  dom.setupProgressBar.setAttribute('aria-valuenow', String(doneCount));
-  dom.setupProgressFill.style.transform = `scaleX(${doneCount / 4})`;
 }
 
 async function handleRpkFile(file) {
@@ -1214,6 +1544,7 @@ async function loadCatalog() {
     requestAnimationFrame(() => updateFilterPill());
 
     if (matchedDeepApp) {
+      switchTab('catalog', { updateHistory: false, scrollToTop: false });
       openDetailDialog(matchedDeepApp, false);
     }
   } catch (err) {
@@ -1238,6 +1569,7 @@ function cacheDom() {
   dom.heroBandSvg = document.getElementById('hero-band-svg');
   dom.heroSwitcher = document.getElementById('hero-app-switcher');
   dom.heroPreviewCaption = document.getElementById('hero-preview-caption');
+  dom.installStepsGrid = document.getElementById('install-steps-grid');
 
   dom.catalogCount = document.getElementById('catalog-count');
   dom.catalogGrid = document.getElementById('catalog-grid');
@@ -1251,10 +1583,8 @@ function cacheDom() {
   dom.filterWrap = document.querySelector('.filter-tabs-wrap');
   dom.filterPill = document.getElementById('filter-pill-bg');
 
-  dom.setupChecklist = document.getElementById('setup-checklist');
-  dom.setupProgressText = document.getElementById('setup-progress-text');
-  dom.setupProgressBar = document.getElementById('setup-progress-bar');
-  dom.setupProgressFill = document.getElementById('setup-progress-fill');
+  dom.docsToc = document.getElementById('docs-toc');
+  dom.docsContent = document.getElementById('docs-content');
 
   dom.detailDialog = document.getElementById('app-detail-dialog');
   dom.detailCategory = document.getElementById('detail-category');
@@ -1276,7 +1606,6 @@ function cacheDom() {
 
   dom.submitDialog = document.getElementById('submit-dialog');
   dom.openSubmitBtn = document.getElementById('open-submit-btn');
-  dom.footerSubmitBtn = document.getElementById('footer-submit-btn');
   dom.rpkDropzone = document.getElementById('rpk-dropzone');
   dom.rpkFileInput = document.getElementById('rpk-file-input');
   dom.inspectStatus = document.getElementById('inspect-status');
@@ -1298,6 +1627,37 @@ function cacheDom() {
 }
 
 function bindEvents() {
+  // Delegated click handler for all tab navigation links and Submit .rpk buttons
+  document.addEventListener('click', (e) => {
+    const submitTrigger = e.target.closest('[data-open-submit], #open-submit-btn');
+    if (submitTrigger) {
+      e.preventDefault();
+      openSubmitDialog();
+      return;
+    }
+
+    const tabLink = e.target.closest('a[data-nav-tab]');
+    if (tabLink && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+      e.preventDefault();
+      switchTab(tabLink.dataset.navTab, { updateHistory: true, scrollToTop: true });
+    }
+  });
+
+  window.addEventListener('popstate', () => {
+    const params = new URLSearchParams(window.location.search);
+    const qTab = (params.get('tab') || '').toLowerCase();
+    const deepAppId = params.get('app');
+    const targetTab = deepAppId ? 'catalog' : (VALID_TABS.has(qTab) ? qTab : 'install');
+    switchTab(targetTab, { updateHistory: false, scrollToTop: false });
+
+    if (deepAppId && state.catalog) {
+      const app = state.catalog.apps.find((a) => a.id === deepAppId);
+      if (app) openDetailDialog(app, false);
+    } else if (dom.detailDialog.open) {
+      closeDialogAnimated(dom.detailDialog);
+    }
+  });
+
   dom.themeToggle.addEventListener('click', () => {
     applyTheme(state.theme === 'dark' ? 'light' : 'dark');
   });
@@ -1366,7 +1726,7 @@ function bindEvents() {
   setupDialogBehavior(dom.detailDialog, () => {
     state.activeDetailApp = null;
     if (window.location.search.includes('app=') && window.history && typeof window.history.replaceState === 'function') {
-      window.history.replaceState(null, '', window.location.pathname);
+      window.history.replaceState({ tab: state.tab }, '', buildTabUrl(state.tab));
     }
   });
 
@@ -1381,14 +1741,11 @@ function bindEvents() {
 
   dom.detailShareBtn.addEventListener('click', async () => {
     if (!state.activeDetailApp) return;
-    const shareUrl = `${window.location.origin}${window.location.pathname}?app=${encodeURIComponent(state.activeDetailApp.id)}`;
+    const shareUrl = `${window.location.origin}${buildTabUrl('catalog', state.activeDetailApp.id)}`;
     if (await copyText(shareUrl)) {
       flashCopyFeedback(dom.detailShareBtn, t('copyShareLink'));
     }
   });
-
-  dom.openSubmitBtn.addEventListener('click', openSubmitDialog);
-  dom.footerSubmitBtn.addEventListener('click', openSubmitDialog);
 
   dom.rpkDropzone.addEventListener('click', () => dom.rpkFileInput.click());
   dom.rpkDropzone.addEventListener('keydown', (e) => {
@@ -1438,6 +1795,7 @@ function bindEvents() {
 function init() {
   cacheDom();
   bindEvents();
+  switchTab(state.tab, { updateHistory: false, scrollToTop: false });
   applyLanguage(state.lang);
   loadCatalog();
 }
