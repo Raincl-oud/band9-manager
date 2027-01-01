@@ -1,8 +1,12 @@
 # Version Tracker
 
-Current: **0.21.10**
+Current: **0.24.10**
 
 ## History
+- 2027-01-01 | **0.24.10** (from 0.21.10) | `+0M +3m +0f` | Add offline .rpk logo and WatchFace capsule previews in APK plus automatic .rpk icon extraction and live preview in Web Catalog
+  - `minor`: Extract and locally cache real .rpk raster logos in Band9 Manager for the staging card and Apps tab with deterministic monogram fallback
+  - `minor`: Add mini Band 9 OLED capsule watchface previews in the Faces tab
+  - `minor`: Extract real .rpk icons in the Web Catalog inspector with local canvas sanitization and live OLED preview in the Submit dialog and catalog cards
 - 2027-01-01 | **0.21.10** (from 0.19.8) | `+0M +2m +2f` | Clean up mobile header layout, add language dropdown, simplify Install tab, and harden Submit .rpk validation
   - `minor`: Replace the header language toggle with a compact dropdown aligned inline with the brand wordmark
   - `minor`: Add strict per-field security, URL, and manifest validation to the Submit .rpk form with a single free-form description field

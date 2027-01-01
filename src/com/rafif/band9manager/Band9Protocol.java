@@ -1471,19 +1471,62 @@ public final class Band9Protocol {
         public final byte[] rawBytes;
         public final byte[] md5;
         public final String sha256Hex;
+        public final String iconPath;   // nullable
+        public final byte[] iconBytes;  // nullable; validated PNG/JPEG/WebP <= 256 KB
 
         public RpkInfo(String packageName, int versionCode, String versionName, byte[] rawBytes, byte[] md5) {
-            this(packageName, versionCode, versionName, rawBytes, md5, computeSha256HexQuiet(rawBytes));
+            this(packageName, versionCode, versionName, rawBytes, md5, computeSha256HexQuiet(rawBytes), null, null);
         }
 
         public RpkInfo(String packageName, int versionCode, String versionName, byte[] rawBytes, byte[] md5, String sha256Hex) {
+            this(packageName, versionCode, versionName, rawBytes, md5, sha256Hex, null, null);
+        }
+
+        public RpkInfo(String packageName, int versionCode, String versionName, byte[] rawBytes, byte[] md5,
+                       String sha256Hex, String iconPath, byte[] iconBytes) {
             this.packageName = packageName;
             this.versionCode = versionCode;
             this.versionName = versionName;
             this.rawBytes = rawBytes;
             this.md5 = md5;
             this.sha256Hex = sha256Hex != null ? sha256Hex.toLowerCase(Locale.US) : "";
+            this.iconPath = iconPath;
+            this.iconBytes = (iconBytes != null && isSupportedRasterImage(iconBytes))
+                    ? Arrays.copyOf(iconBytes, iconBytes.length) : null;
         }
+    }
+
+    public static boolean isSupportedRasterImage(byte[] bytes) {
+        if (bytes == null || bytes.length < 12 || bytes.length > 256 * 1024) return false;
+        // PNG: 89 50 4E 47 0D 0A 1A 0A
+        if ((bytes[0] & 0xFF) == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G'
+                && (bytes[4] & 0xFF) == 0x0D && (bytes[5] & 0xFF) == 0x0A
+                && (bytes[6] & 0xFF) == 0x1A && (bytes[7] & 0xFF) == 0x0A) {
+            return true;
+        }
+        // JPEG: FF D8 FF
+        if ((bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF) {
+            return true;
+        }
+        // WebP: RIFF....WEBP
+        if (bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P') {
+            return true;
+        }
+        return false;
+    }
+
+    static String normalizeSafeZipRelPath(String rawPath) {
+        if (rawPath == null) return null;
+        String p = rawPath.trim().replace('\\', '/');
+        while (p.startsWith("/")) p = p.substring(1);
+        while (p.startsWith("./")) p = p.substring(2);
+        if (p.isEmpty() || p.length() > 160) return null;
+        String[] parts = p.split("/");
+        for (String seg : parts) {
+            if (seg.isEmpty() || ".".equals(seg) || "..".equals(seg)) return null;
+        }
+        return p;
     }
 
     private static String computeSha256HexQuiet(byte[] raw) {
@@ -1536,6 +1579,7 @@ public final class Band9Protocol {
     private static final Pattern RE_MANIFEST_PKG = Pattern.compile("\"package\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern RE_MANIFEST_VER_NAME = Pattern.compile("\"versionName\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern RE_MANIFEST_VER_CODE = Pattern.compile("\"versionCode\"\\s*:\\s*(\\d+)");
+    private static final Pattern RE_MANIFEST_ICON = Pattern.compile("\"icon\"\\s*:\\s*\"([^\"]+)\"");
 
     public static RpkInfo loadRpkBytes(byte[] raw) throws IOException, GeneralSecurityException {
         if (raw == null || raw.length < 4 || raw[0] != 'P' || raw[1] != 'K' || raw.length >= 67_108_865) {
@@ -1545,7 +1589,7 @@ public final class Band9Protocol {
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(raw))) {
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
-                if ("manifest.json".equals(entry.getName())) {
+                if ("manifest.json".equals(normalizeSafeZipRelPath(entry.getName()))) {
                     byte[] mBytes = readAllBytesBounded(zis, 512 * 1024);
                     if (mBytes == null) {
                         throw new IllegalArgumentException("manifest.json inside .rpk exceeds 512 KB limit");
@@ -1561,15 +1605,58 @@ public final class Band9Protocol {
         Matcher mPkg = RE_MANIFEST_PKG.matcher(manifestJson);
         Matcher mCode = RE_MANIFEST_VER_CODE.matcher(manifestJson);
         Matcher mName = RE_MANIFEST_VER_NAME.matcher(manifestJson);
+        Matcher mIcon = RE_MANIFEST_ICON.matcher(manifestJson);
         if (!mPkg.find() || !mCode.find()) {
             throw new IllegalArgumentException("manifest.json missing valid package or versionCode");
         }
         String pkg = mPkg.group(1).trim();
         int verCode = Integer.parseInt(mCode.group(1));
         String verName = mName.find() ? mName.group(1).trim() : String.valueOf(verCode);
+
+        List<String> iconCandidates = new ArrayList<>();
+        if (mIcon.find()) {
+            String safeIcon = normalizeSafeZipRelPath(mIcon.group(1));
+            if (safeIcon != null) iconCandidates.add(safeIcon);
+        }
+        iconCandidates.add("common/logo.png");
+        iconCandidates.add("assets/icon.png");
+        iconCandidates.add("icon.png");
+
+        String foundIconPath = null;
+        byte[] foundIconBytes = null;
+        int bestPriority = Integer.MAX_VALUE;
+        try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(raw))) {
+            ZipEntry entry;
+            int scanned = 0;
+            while ((entry = zis.getNextEntry()) != null && scanned < 2048) {
+                scanned++;
+                if (entry.isDirectory()) continue;
+                String norm = normalizeSafeZipRelPath(entry.getName());
+                if (norm == null) continue;
+                int prio = -1;
+                for (int i = 0; i < iconCandidates.size(); i++) {
+                    if (iconCandidates.get(i).equalsIgnoreCase(norm)) {
+                        prio = i;
+                        break;
+                    }
+                }
+                if (prio >= 0 && prio < bestPriority) {
+                    byte[] img = readAllBytesBounded(zis, 256 * 1024);
+                    if (img != null && isSupportedRasterImage(img)) {
+                        foundIconPath = norm;
+                        foundIconBytes = img;
+                        bestPriority = prio;
+                        if (prio == 0) break;
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+            // Optional icon extraction must never block valid .rpk loading
+        }
+
         byte[] md5 = MessageDigest.getInstance("MD5").digest(raw);
         String sha256Hex = bytesToHex(MessageDigest.getInstance("SHA-256").digest(raw));
-        return new RpkInfo(pkg, verCode, verName, raw, md5, sha256Hex);
+        return new RpkInfo(pkg, verCode, verName, raw, md5, sha256Hex, foundIconPath, foundIconBytes);
     }
 
     public static List<byte[]> buildMassParts(RpkInfo rpk, int resumeOffset, int sliceSize) {

@@ -88,6 +88,7 @@ public final class Band9ProtocolTest {
 
         // Phase 2 tests
         runTest("RpkSha256AndClipboardMatcher", Band9ProtocolTest::testRpkSha256AndClipboardMatcher);
+        runTest("RpkIconExtractionAndSafety", Band9ProtocolTest::testRpkIconExtractionAndSafety);
         runTest("MiFitnessBatteryHistoryParser", Band9ProtocolTest::testMiFitnessBatteryHistoryParser);
         runTest("BatteryStatsMergeAndLastChargeFallback", Band9ProtocolTest::testBatteryStatsMergeAndLastChargeFallback);
 
@@ -733,5 +734,39 @@ public final class Band9ProtocolTest {
                 new BatterySnapshot(t0, 50, Band9Protocol.CHARGE_NOT_CHARGING, t0 - (61L * 86400L))
         ));
         check(!tooOld.hasEstimate, "span > 60d must not trigger fallback");
+    }
+
+    private static void testRpkIconExtractionAndSafety() throws Exception {
+        byte[] fakePng = new byte[] {
+                (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A,
+                0x00, 0x00, 0x00, 0x0D, 'I', 'H', 'D', 'R'
+        };
+        ByteArrayOutputStream rpkWithIcon = new ByteArrayOutputStream();
+        try (ZipOutputStream zos = new ZipOutputStream(rpkWithIcon)) {
+            zos.putNextEntry(new ZipEntry("manifest.json"));
+            zos.write("{\"package\":\"com.test.iconapp\",\"versionName\":\"1.0.0\",\"versionCode\":2,\"icon\":\"/common/logo.png\"}"
+                    .getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+            zos.putNextEntry(new ZipEntry("common/logo.png"));
+            zos.write(fakePng);
+            zos.closeEntry();
+        }
+        RpkInfo info = Band9Protocol.loadRpkBytes(rpkWithIcon.toByteArray());
+        check("common/logo.png".equals(info.iconPath), "Expected extracted iconPath common/logo.png, got " + info.iconPath);
+        check(info.iconBytes != null && Arrays.equals(info.iconBytes, fakePng), "Expected exact PNG bytes extracted");
+
+        // Unsafe traversal path & non-image payload must be safely ignored
+        ByteArrayOutputStream rpkUnsafe = new ByteArrayOutputStream();
+        try (ZipOutputStream zos = new ZipOutputStream(rpkUnsafe)) {
+            zos.putNextEntry(new ZipEntry("manifest.json"));
+            zos.write("{\"package\":\"com.test.unsafe\",\"versionName\":\"1.0.0\",\"versionCode\":1,\"icon\":\"../../etc/passwd\"}"
+                    .getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+            zos.putNextEntry(new ZipEntry("icon.png"));
+            zos.write("<svg onload=alert(1)></svg>".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+        }
+        RpkInfo unsafeInfo = Band9Protocol.loadRpkBytes(rpkUnsafe.toByteArray());
+        check(unsafeInfo.iconBytes == null && unsafeInfo.iconPath == null, "Non-raster SVG and traversal icon path must be rejected");
     }
 }

@@ -2,10 +2,12 @@ package com.rafif.band9manager;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -13,6 +15,7 @@ import android.view.View;
 import com.rafif.band9manager.BatteryStats.BatterySnapshot;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Zero-dependency Canvas telemetry views for the Obsidian Instrument OLED UI.
@@ -413,6 +416,255 @@ public final class TelemetryViews {
         protected void onDetachedFromWindow() {
             cancelAnimator();
             super.onDetachedFromWindow();
+        }
+    }
+
+    // =========================================================================
+    // 4. QuickApp Logo Badge (Real extracted .rpk Bitmap OR Monogram Fallback)
+    // =========================================================================
+
+    public static final class AppLogoView extends View {
+        private static final int[] PALETTE = {
+                0xFF22D3EE, // Cyan
+                0xFF34D399, // Emerald
+                0xFFA78BFA, // Violet
+                0xFFFBBF24, // Amber
+                0xFFFB923C  // Orange
+        };
+
+        private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bmpPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final RectF bounds = new RectF();
+        private final RectF dstRect = new RectF();
+        private final Rect srcRect = new Rect();
+        private final Path clipPath = new Path();
+
+        private Bitmap logoBitmap;
+        private String monogram = "QA";
+        private int accentColor = 0xFF22D3EE;
+
+        public AppLogoView(Context context) {
+            super(context);
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeWidth(MotionHelper.dp(context, 1f));
+            textPaint.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+            textPaint.setTextAlign(Paint.Align.CENTER);
+        }
+
+        public void bind(String label, String key, Bitmap bitmap) {
+            this.logoBitmap = (bitmap != null && !bitmap.isRecycled()) ? bitmap : null;
+            this.monogram = computeMonogram(label, key);
+            int hash = (key != null ? key : (label != null ? label : "")).hashCode();
+            this.accentColor = PALETTE[Math.abs(hash) % PALETTE.length];
+            invalidate();
+        }
+
+        private static String computeMonogram(String label, String key) {
+            String src = (label != null && !label.trim().isEmpty()) ? label.trim() : (key != null ? key.trim() : "QA");
+            String[] parts = src.split("[\\s._-]+");
+            StringBuilder sb = new StringBuilder(2);
+            for (String p : parts) {
+                if (!p.isEmpty()) {
+                    int cp = p.codePointAt(0);
+                    if (Character.isLetterOrDigit(cp)) {
+                        sb.appendCodePoint(Character.toUpperCase(cp));
+                        if (sb.length() == 2) break;
+                    }
+                }
+            }
+            if (sb.length() == 0) {
+                int cp = src.codePointAt(0);
+                sb.appendCodePoint(Character.toUpperCase(cp));
+            }
+            return sb.toString();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) return;
+            float stroke = strokePaint.getStrokeWidth();
+            float r = MotionHelper.dp(getContext(), 11f);
+            bounds.set(stroke / 2f, stroke / 2f, w - stroke / 2f, h - stroke / 2f);
+
+            if (logoBitmap != null && !logoBitmap.isRecycled()) {
+                bgPaint.setColor(0xFF070B11);
+                canvas.drawRoundRect(bounds, r, r, bgPaint);
+
+                float pad = MotionHelper.dp(getContext(), 4f);
+                float availW = Math.max(1f, w - pad * 2f);
+                float availH = Math.max(1f, h - pad * 2f);
+                float bw = Math.max(1, logoBitmap.getWidth());
+                float bh = Math.max(1, logoBitmap.getHeight());
+                float scale = Math.min(availW / bw, availH / bh);
+                float dw = bw * scale;
+                float dh = bh * scale;
+                float left = (w - dw) / 2f;
+                float top = (h - dh) / 2f;
+
+                canvas.save();
+                clipPath.reset();
+                clipPath.addRoundRect(bounds, r, r, Path.Direction.CW);
+                canvas.clipPath(clipPath);
+                srcRect.set(0, 0, logoBitmap.getWidth(), logoBitmap.getHeight());
+                dstRect.set(left, top, left + dw, top + dh);
+                canvas.drawBitmap(logoBitmap, srcRect, dstRect, bmpPaint);
+                canvas.restore();
+
+                strokePaint.setColor(0xFF283548);
+                canvas.drawRoundRect(bounds, r, r, strokePaint);
+            } else {
+                bgPaint.setColor((accentColor & 0x00FFFFFF) | 0x20000000);
+                canvas.drawRoundRect(bounds, r, r, bgPaint);
+                strokePaint.setColor((accentColor & 0x00FFFFFF) | 0x66000000);
+                canvas.drawRoundRect(bounds, r, r, strokePaint);
+
+                textPaint.setColor(accentColor);
+                textPaint.setTextSize(w * 0.37f);
+                Paint.FontMetrics fm = textPaint.getFontMetrics();
+                float textY = (h / 2f) - (fm.ascent + fm.descent) / 2f;
+                canvas.drawText(monogram, w / 2f, textY, textPaint);
+            }
+        }
+    }
+
+    // =========================================================================
+    // 5. WatchFace Mini Band 9 OLED Capsule Preview (Offline Visual Motif)
+    // =========================================================================
+
+    public static final class WatchFaceThumbView extends View {
+        private static final int[] ACCENTS = {
+                0xFF22D3EE, // Cyan
+                0xFF34D399, // Emerald
+                0xFFA78BFA, // Violet
+                0xFFFB923C, // Orange
+                0xFFFBBF24  // Amber
+        };
+
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF shellRect = new RectF();
+        private final RectF screenRect = new RectF();
+
+        private int motif = 0;
+        private int accentColor = 0xFF22D3EE;
+        private boolean isCurrent = false;
+        private boolean isCustom = false;
+
+        public WatchFaceThumbView(Context context) {
+            super(context);
+            strokePaint.setStyle(Paint.Style.STROKE);
+            textPaint.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+            textPaint.setTextAlign(Paint.Align.CENTER);
+        }
+
+        public void bind(String id, String name, boolean isCurrent, boolean canRemove) {
+            this.isCurrent = isCurrent;
+            this.isCustom = canRemove;
+            int hash = Math.abs((id != null ? id : (name != null ? name : "")).hashCode());
+            this.motif = hash % 4;
+            this.accentColor = isCurrent ? 0xFFA78BFA : (canRemove ? ACCENTS[hash % ACCENTS.length] : 0xFF22D3EE);
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) return;
+
+            float pad = MotionHelper.dp(getContext(), 1f);
+            float shellR = w * 0.44f;
+            shellRect.set(pad, pad, w - pad, h - pad);
+
+            // Outer metallic Band 9 pill bezel
+            fillPaint.setColor(0xFF141B26);
+            canvas.drawRoundRect(shellRect, shellR, shellR, fillPaint);
+
+            strokePaint.setStrokeWidth(MotionHelper.dp(getContext(), isCurrent ? 1.5f : 1f));
+            strokePaint.setColor(isCurrent ? 0xFFA78BFA : (isCustom ? 0xFF34D399 : 0xFF2B374A));
+            canvas.drawRoundRect(shellRect, shellR, shellR, strokePaint);
+
+            // Inner true-black OLED screen
+            float inset = MotionHelper.dp(getContext(), 3f);
+            float scrR = Math.max(4f, (w - inset * 2f) * 0.42f);
+            screenRect.set(inset, inset, w - inset, h - inset);
+            fillPaint.setColor(0xFF000000);
+            canvas.drawRoundRect(screenRect, scrR, scrR, fillPaint);
+
+            float cx = w / 2f;
+            float cy = h / 2f;
+
+            // Active status dot at top of OLED screen
+            if (isCurrent) {
+                fillPaint.setColor(0xFFA78BFA);
+                canvas.drawCircle(cx, inset + MotionHelper.dp(getContext(), 5f), MotionHelper.dp(getContext(), 2f), fillPaint);
+            }
+
+            if (motif == 0) {
+                // Stacked crisp digital clock (09 / 41) + accent pill bar
+                textPaint.setTextSize(w * 0.34f);
+                textPaint.setColor(0xFFF1F5F9);
+                canvas.drawText("09", cx, cy - MotionHelper.dp(getContext(), 2f), textPaint);
+                textPaint.setColor(accentColor);
+                canvas.drawText("41", cx, cy + w * 0.30f, textPaint);
+                fillPaint.setColor(0xFF1E293B);
+                canvas.drawRoundRect(cx - w * 0.22f, h - inset - MotionHelper.dp(getContext(), 9f),
+                        cx + w * 0.22f, h - inset - MotionHelper.dp(getContext(), 6f), 4f, 4f, fillPaint);
+            } else if (motif == 1) {
+                // Radial ring gauge + centered digital time
+                float ringR = (w - inset * 2f) * 0.34f;
+                strokePaint.setStrokeWidth(MotionHelper.dp(getContext(), 2f));
+                strokePaint.setColor(0xFF1E293B);
+                canvas.drawCircle(cx, cy - MotionHelper.dp(getContext(), 2f), ringR, strokePaint);
+                strokePaint.setColor(accentColor);
+                RectF arc = new RectF(cx - ringR, cy - MotionHelper.dp(getContext(), 2f) - ringR,
+                        cx + ringR, cy - MotionHelper.dp(getContext(), 2f) + ringR);
+                canvas.drawArc(arc, -90f, 250f, false, strokePaint);
+                textPaint.setTextSize(w * 0.22f);
+                textPaint.setColor(0xFFF1F5F9);
+                canvas.drawText("9:41", cx, cy + MotionHelper.dp(getContext(), 1f), textPaint);
+                fillPaint.setColor(accentColor);
+                canvas.drawCircle(cx, h - inset - MotionHelper.dp(getContext(), 8f), MotionHelper.dp(getContext(), 2f), fillPaint);
+            } else if (motif == 2) {
+                // Minimal analog watch hands (10:10) + 4 cardinal indices
+                float dialR = (w - inset * 2f) * 0.36f;
+                fillPaint.setColor(0xFF475569);
+                canvas.drawCircle(cx, cy - dialR, 1.3f, fillPaint);
+                canvas.drawCircle(cx, cy + dialR, 1.3f, fillPaint);
+                canvas.drawCircle(cx - dialR, cy, 1.3f, fillPaint);
+                canvas.drawCircle(cx + dialR, cy, 1.3f, fillPaint);
+                strokePaint.setStrokeCap(Paint.Cap.ROUND);
+                strokePaint.setStrokeWidth(MotionHelper.dp(getContext(), 1.8f));
+                strokePaint.setColor(0xFFF1F5F9);
+                canvas.drawLine(cx, cy, cx - dialR * 0.52f, cy - dialR * 0.38f, strokePaint);
+                strokePaint.setColor(accentColor);
+                canvas.drawLine(cx, cy, cx + dialR * 0.65f, cy - dialR * 0.50f, strokePaint);
+                fillPaint.setColor(accentColor);
+                canvas.drawCircle(cx, cy, MotionHelper.dp(getContext(), 1.8f), fillPaint);
+            } else {
+                // Telemetry split face: bold time + 3 mini metric bars
+                textPaint.setTextSize(w * 0.26f);
+                textPaint.setColor(0xFFF1F5F9);
+                canvas.drawText("09:41", cx, cy - MotionHelper.dp(getContext(), 5f), textPaint);
+                float barY = cy + MotionHelper.dp(getContext(), 3f);
+                float barH = MotionHelper.dp(getContext(), 3f);
+                float left = inset + MotionHelper.dp(getContext(), 4f);
+                float maxW = (w - inset * 2f) - MotionHelper.dp(getContext(), 8f);
+                float[] ratios = { 0.85f, 0.58f, 0.72f };
+                int[] cols = { accentColor, 0xFF34D399, 0xFF64748B };
+                for (int i = 0; i < ratios.length; i++) {
+                    float y = barY + i * MotionHelper.dp(getContext(), 5.5f);
+                    fillPaint.setColor(0xFF1A2230);
+                    canvas.drawRoundRect(left, y, left + maxW, y + barH, 3f, 3f, fillPaint);
+                    fillPaint.setColor(cols[i]);
+                    canvas.drawRoundRect(left, y, left + maxW * ratios[i], y + barH, 3f, 3f, fillPaint);
+                }
+            }
         }
     }
 }

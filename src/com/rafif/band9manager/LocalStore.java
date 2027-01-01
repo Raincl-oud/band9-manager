@@ -4,8 +4,17 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import com.rafif.band9manager.Band9Protocol.DeviceCredential;
 import com.rafif.band9manager.BatteryStats.BatterySnapshot;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Private SharedPreferences persistence for saved Mi Fitness credentials,
@@ -24,9 +33,12 @@ public final class LocalStore {
     private static final String KEY_BATTERY_LOG = "battery_snapshots_v1";
 
     private final SharedPreferences prefs;
+    private final File iconsDir;
 
     public LocalStore(Context context) {
-        this.prefs = context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        Context app = context.getApplicationContext();
+        this.prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        this.iconsDir = new File(app.getFilesDir(), "app_icons");
     }
 
     public void saveCredential(DeviceCredential cred) {
@@ -98,5 +110,71 @@ public final class LocalStore {
 
     public void clearBatterySnapshots() {
         prefs.edit().remove(KEY_BATTERY_LOG).apply();
+    }
+
+    public void saveAppIcon(String packageName, byte[] imageBytes) {
+        if (packageName == null || packageName.trim().isEmpty()) return;
+        if (!Band9Protocol.isSupportedRasterImage(imageBytes)) return;
+        File target = iconFileFor(packageName);
+        if (target == null) return;
+        if (!iconsDir.exists() && !iconsDir.mkdirs()) return;
+        File tmp = new File(iconsDir, target.getName() + ".tmp");
+        try (FileOutputStream fos = new FileOutputStream(tmp)) {
+            fos.write(imageBytes);
+            fos.getFD().sync();
+        } catch (IOException e) {
+            tmp.delete();
+            return;
+        }
+        if (!tmp.renameTo(target)) {
+            try (FileOutputStream fos = new FileOutputStream(target)) {
+                fos.write(imageBytes);
+            } catch (IOException ignored) {
+                // Best-effort local cache
+            }
+            tmp.delete();
+        }
+    }
+
+    public byte[] loadAppIconBytes(String packageName) {
+        File target = iconFileFor(packageName);
+        if (target == null || !target.isFile() || target.length() <= 0 || target.length() > 256 * 1024) {
+            return null;
+        }
+        try (FileInputStream fis = new FileInputStream(target);
+             ByteArrayOutputStream bos = new ByteArrayOutputStream((int) target.length())) {
+            byte[] buf = new byte[4096];
+            int n;
+            int total = 0;
+            while ((n = fis.read(buf)) > 0) {
+                total += n;
+                if (total > 256 * 1024) return null;
+                bos.write(buf, 0, n);
+            }
+            byte[] out = bos.toByteArray();
+            return Band9Protocol.isSupportedRasterImage(out) ? out : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    public void deleteAppIcon(String packageName) {
+        File target = iconFileFor(packageName);
+        if (target != null && target.exists()) {
+            target.delete();
+        }
+    }
+
+    private File iconFileFor(String packageName) {
+        if (packageName == null) return null;
+        String key = packageName.trim().toLowerCase(Locale.US);
+        if (key.isEmpty()) return null;
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(key.getBytes(StandardCharsets.UTF_8));
+            return new File(iconsDir, Band9Protocol.bytesToHex(digest) + ".img");
+        } catch (NoSuchAlgorithmException e) {
+            return null;
+        }
     }
 }

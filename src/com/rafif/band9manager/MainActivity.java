@@ -10,6 +10,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -52,15 +54,19 @@ import com.rafif.band9manager.Band9Session.State;
 import com.rafif.band9manager.BatteryStats.AppendResult;
 import com.rafif.band9manager.BatteryStats.BatterySnapshot;
 import com.rafif.band9manager.BatteryStats.DrainSummary;
+import com.rafif.band9manager.TelemetryViews.AppLogoView;
 import com.rafif.band9manager.TelemetryViews.BatteryHistoryChartView;
 import com.rafif.band9manager.TelemetryViews.StatusPulseDotView;
 import com.rafif.band9manager.TelemetryViews.StorageMeterView;
+import com.rafif.band9manager.TelemetryViews.WatchFaceThumbView;
 import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -142,12 +148,14 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
     private Button appsRefreshBtn;
     private Button appsInstallBtn;
     private LinearLayout pendingRpkCard;
+    private AppLogoView pendingRpkLogoView;
     private TextView pendingRpkText;
     private TextView pendingRpkHashText;
     private TextView pendingRpkHashBadge;
     private Button pendingRpkInstallBtn;
     private Button pendingRpkVerifyBtn;
     private Button pendingRpkDismissBtn;
+    private final Map<String, Bitmap> appIconCache = new HashMap<>();
     private LinearLayout transferCard;
     private TextView transferStageText;
     private TextView transferPctText;
@@ -662,16 +670,28 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
         // Staged .rpk card (always stages first across all session states)
         pendingRpkCard = makeCard();
         pendingRpkCard.setVisibility(View.GONE);
+
+        LinearLayout pendingHeadRow = new LinearLayout(this);
+        pendingHeadRow.setOrientation(LinearLayout.HORIZONTAL);
+        pendingHeadRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        pendingRpkLogoView = new AppLogoView(this);
+        LinearLayout.LayoutParams pLogoLp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        pLogoLp.rightMargin = dp(12);
+        pendingHeadRow.addView(pendingRpkLogoView, pLogoLp);
+
+        LinearLayout pendingTextCol = new LinearLayout(this);
+        pendingTextCol.setOrientation(LinearLayout.VERTICAL);
         pendingRpkText = makeText("", 13, C_TEXT_PRI, true);
         pendingRpkText.setLineSpacing(dp(2), 1f);
-        pendingRpkCard.addView(pendingRpkText);
+        pendingTextCol.addView(pendingRpkText);
 
         LinearLayout hashRow = new LinearLayout(this);
         hashRow.setOrientation(LinearLayout.HORIZONTAL);
         hashRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams hrLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hrLp.topMargin = dp(6);
+        hrLp.topMargin = dp(5);
         pendingRpkHashText = makeMonoText("SHA-256: \u2014", 11.5f, C_TEXT_SEC);
         pendingRpkHashText.setSingleLine(true);
         pendingRpkHashText.setEllipsize(TextUtils.TruncateAt.MIDDLE);
@@ -682,7 +702,10 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hbLp.leftMargin = dp(8);
         hashRow.addView(pendingRpkHashBadge, hbLp);
-        pendingRpkCard.addView(hashRow, hrLp);
+        pendingTextCol.addView(hashRow, hrLp);
+
+        pendingHeadRow.addView(pendingTextCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        pendingRpkCard.addView(pendingHeadRow);
 
         LinearLayout pendingActions = new LinearLayout(this);
         pendingActions.setOrientation(LinearLayout.HORIZONTAL);
@@ -786,6 +809,19 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
 
     private LinearLayout buildQuickAppCard(QuickAppItem item) {
         LinearLayout card = makeCard();
+        LinearLayout headerRow = new LinearLayout(this);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        AppLogoView logoView = new AppLogoView(this);
+        logoView.bind(item.displayName(), item.packageName, getCachedAppLogo(item.packageName));
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        logoLp.rightMargin = dp(12);
+        headerRow.addView(logoView, logoLp);
+
+        LinearLayout metaCol = new LinearLayout(this);
+        metaCol.setOrientation(LinearLayout.VERTICAL);
+
         // Top row: Name + chip
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
@@ -804,7 +840,7 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         chipLp.leftMargin = dp(8);
         top.addView(chip, chipLp);
-        card.addView(top);
+        metaCol.addView(top);
 
         // Monospace package ID + tabular version code
         TextView pkg = makeMonoText(item.packageName, 12, C_TEXT_SEC);
@@ -812,15 +848,18 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
         pkg.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         LinearLayout.LayoutParams pkgLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pkgLp.topMargin = dp(4);
-        card.addView(pkg, pkgLp);
+        pkgLp.topMargin = dp(3);
+        metaCol.addView(pkg, pkgLp);
 
         TextView ver = makeText("vCode " + item.versionCode, 11.5f, C_TEXT_SEC, false);
         ver.setFontFeatureSettings("tnum");
         LinearLayout.LayoutParams verLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         verLp.topMargin = dp(2);
-        card.addView(ver, verLp);
+        metaCol.addView(ver, verLp);
+
+        headerRow.addView(metaCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(headerRow);
 
         // Flat divider inside card (no nested card soup)
         View div = makeDivider();
@@ -982,6 +1021,19 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
 
     private LinearLayout buildWatchFaceCard(WatchFaceItem item) {
         LinearLayout card = makeCard();
+        LinearLayout headerRow = new LinearLayout(this);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        WatchFaceThumbView thumbView = new WatchFaceThumbView(this);
+        thumbView.bind(item.id, item.displayName(), item.isCurrent, item.canRemove);
+        LinearLayout.LayoutParams thumbLp = new LinearLayout.LayoutParams(dp(34), dp(62));
+        thumbLp.rightMargin = dp(12);
+        headerRow.addView(thumbView, thumbLp);
+
+        LinearLayout metaCol = new LinearLayout(this);
+        metaCol.setOrientation(LinearLayout.VERTICAL);
+
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -1006,7 +1058,7 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tLp.leftMargin = dp(6);
         top.addView(typeChip, tLp);
-        card.addView(top);
+        metaCol.addView(top);
 
         TextView idTv = makeMonoText(item.id, 12, C_TEXT_SEC);
         idTv.setSingleLine(true);
@@ -1014,7 +1066,7 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
         LinearLayout.LayoutParams idLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         idLp.topMargin = dp(4);
-        card.addView(idTv, idLp);
+        metaCol.addView(idTv, idLp);
 
         // Hide version chip when omitted on wire
         if (item.versionCode != null) {
@@ -1023,8 +1075,11 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
             LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             vLp.topMargin = dp(2);
-            card.addView(ver, vLp);
+            metaCol.addView(ver, vLp);
         }
+
+        headerRow.addView(metaCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(headerRow);
 
         View div = makeDivider();
         LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
@@ -1581,6 +1636,16 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
             return;
         }
         pendingRpkCard.setVisibility(View.VISIBLE);
+        if (pendingRpkLogoView != null) {
+            Bitmap stagedBmp = getCachedAppLogo(pendingRpkToInstall.packageName);
+            if (stagedBmp == null && pendingRpkToInstall.iconBytes != null) {
+                stagedBmp = decodeBoundedIcon(pendingRpkToInstall.iconBytes);
+                if (stagedBmp != null) {
+                    appIconCache.put(pendingRpkToInstall.packageName.toLowerCase(Locale.US), stagedBmp);
+                }
+            }
+            pendingRpkLogoView.bind(pendingRpkToInstall.packageName, pendingRpkToInstall.packageName, stagedBmp);
+        }
         pendingRpkText.setText(String.format(
                 Locale.US,
                 "Staged: %s v%s (code %d \u00B7 %s)",
@@ -1864,6 +1929,41 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
         updateConnectionChrome(currentState, currentState == State.DISCONNECTED ? "Ready to connect" : "Connected");
     }
 
+    private Bitmap getCachedAppLogo(String packageName) {
+        if (packageName == null || packageName.trim().isEmpty()) return null;
+        String key = packageName.trim().toLowerCase(Locale.US);
+        if (appIconCache.containsKey(key)) {
+            return appIconCache.get(key);
+        }
+        byte[] raw = store != null ? store.loadAppIconBytes(packageName) : null;
+        Bitmap bmp = raw != null ? decodeBoundedIcon(raw) : null;
+        appIconCache.put(key, bmp);
+        return bmp;
+    }
+
+    private static Bitmap decodeBoundedIcon(byte[] raw) {
+        if (raw == null || raw.length == 0) return null;
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(raw, 0, raw.length, bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth > 2048 || bounds.outHeight > 2048) {
+                return null;
+            }
+            int sample = 1;
+            int maxDim = Math.max(bounds.outWidth, bounds.outHeight);
+            while (maxDim / sample > 128) {
+                sample *= 2;
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+            return BitmapFactory.decodeByteArray(raw, 0, raw.length, opts);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     private void handlePickedRpk(Uri uri) {
         Toast.makeText(this, "Validating .rpk package...", Toast.LENGTH_SHORT).show();
         ioExecutor.execute(() -> {
@@ -1872,18 +1972,27 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
                 byte[] raw = Band9Protocol.readAllBytesBounded(in, MAX_RPK_BYTES);
                 if (raw == null) throw new IllegalStateException(".rpk file exceeds 16 MB safety limit.");
                 RpkInfo rpk = Band9Protocol.loadRpkBytes(raw);
+                final Bitmap decodedIcon = rpk.iconBytes != null ? decodeBoundedIcon(rpk.iconBytes) : null;
+                if (rpk.iconBytes != null && store != null) {
+                    store.saveAppIcon(rpk.packageName, rpk.iconBytes);
+                }
                 mainHandler.post(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    appendLog(String.format(Locale.US, "Staged .rpk: %s v%s (code=%d, %s, sha256=%s)",
+                    if (decodedIcon != null) {
+                        appIconCache.put(rpk.packageName.toLowerCase(Locale.US), decodedIcon);
+                    }
+                    appendLog(String.format(Locale.US, "Staged .rpk: %s v%s (code=%d, %s, sha256=%s%s)",
                             rpk.packageName, rpk.versionName, rpk.versionCode,
                             Band9Protocol.formatBytes(rpk.rawBytes.length),
-                            Band9Protocol.truncateSha256(rpk.sha256Hex)));
+                            Band9Protocol.truncateSha256(rpk.sha256Hex),
+                            rpk.iconPath != null ? ", icon=" + rpk.iconPath : ""));
                     pendingRpkToInstall = rpk;
                     pendingRpkHashStatus = Sha256MatchStatus.NO_HASH;
                     pendingRpkVerifyAttempted = false;
                     autoInstallStagedOnConnect = false;
                     selectTab(0);
                     refreshPendingRpkCard();
+                    renderAppsList(false);
                 });
             } catch (SecurityException se) {
                 mainHandler.post(() -> {
