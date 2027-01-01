@@ -4,6 +4,17 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const THEME_STORAGE_KEY = 'band9-theme';
 const LANG_STORAGE_KEY = 'band9-lang';
 const VALID_TABS = new Set(['install', 'catalog', 'docs']);
+const VALID_CATEGORIES = new Set(['utilities', 'fitness', 'lifestyle', 'developer']);
+const TRUSTED_REPO_HOSTS = new Set(['github.com', 'gitlab.com', 'codeberg.org']);
+const TRUSTED_DOWNLOAD_HOSTS = new Set(['github.com', 'gitlab.com', 'codeberg.org', 'objects.githubusercontent.com']);
+
+// Blocks ASCII control chars, HTML angle brackets, script/data URIs, inline handlers, and Unicode BiDi/zero-width spoof chars.
+const UNSAFE_TEXT_RE = /[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069<>]|(?:javascript|vbscript|data|file)\s*:|on[a-z]+\s*=/i;
+const URL_IN_TEXT_RE = /\bhttps?:\/\/|\bwww\./i;
+const PACKAGE_RE = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+){1,6}$/i;
+const VERSION_RE = /^v?\d+(\.\d+){0,3}(-[a-z0-9._-]+)?$/i;
+const AUTHOR_RE = /^[a-zA-Z0-9][a-zA-Z0-9 ._-]{1,38}$/;
+const LICENSE_RE = /^[a-zA-Z0-9.+-]{2,24}$/;
 
 const I18N = {
   en: {
@@ -93,17 +104,29 @@ const I18N = {
     fAuthor: 'Author',
     fCategory: 'Category',
     fLicense: 'License',
-    fRepoUrl: 'GitHub Repository URL (https://)',
+    fRepoUrl: 'Repository URL (GitHub / GitLab / Codeberg)',
     fDownloadUrl: 'Direct Release .rpk URL (https://)',
-    fSummaryEn: 'Summary (English)',
-    fSummaryId: 'Summary (Bahasa Indonesia)',
+    fDescription: 'Description',
+    fDescriptionPlaceholder: 'Write a short description in English or Bahasa Indonesia…',
     fOfflineOnly: 'Runs fully offline (no companion phone app required)',
     openPr: 'Open GitHub PR',
     countFormat: (shown, total) => `${shown} of ${total} apps`,
     inspectOk: (meta) =>
       `Verified locally: ${meta.appName} (${meta.packageName}) · v${meta.versionName || '0'} (code ${meta.versionCode}) · ${formatBytes(meta.sizeBytes)}`,
-    warnMissingFile: 'Drop a local .rpk file to auto-fill exact sizeBytes, versionCode, and SHA-256.',
-    warnInvalidUrls: 'External repository and download URLs must start with https://',
+    valReady: 'All checks passed — safe to copy JSON and open a GitHub PR.',
+    valMissingRpk: 'Drop a local .rpk file first to verify manifest.json, exact sizeBytes, and SHA-256.',
+    valPending: (n) => `${n} required check(s) remaining before Copy JSON and Open PR unlock.`,
+    valUnsafe: 'Contains forbidden HTML, script, link, or control characters.',
+    valNameReq: 'Enter a display name (2–48 plain-text characters, no URLs).',
+    valPkgReq: 'Use reverse-domain format like com.author.app (letters, digits, underscores, dots).',
+    valPkgMismatch: (pkg) => `Must match the inspected .rpk manifest packageName (${pkg}).`,
+    valVersionReq: 'Enter a valid version like 1.0.0 or 1.2.3-beta.',
+    valAuthorReq: 'Use 2–39 safe handle characters (letters, digits, spaces, ., _, -).',
+    valCategoryReq: 'Choose one of the supported catalog categories.',
+    valLicenseReq: 'Enter a valid license identifier like MIT, Apache-2.0, or GPL-3.0.',
+    valRepoReq: 'Must be an https:// repository URL on github.com, gitlab.com, or codeberg.org (/owner/repo).',
+    valDownloadReq: 'Must be a direct https:// release URL ending in .rpk on GitHub, GitLab, or Codeberg.',
+    valDescReq: 'Write a plain-text description (8–220 characters, no HTML tags or links).',
     themeToDark: 'Switch to dark theme',
     themeToLight: 'Switch to light theme',
     pageTitles: {
@@ -310,17 +333,29 @@ const I18N = {
     fAuthor: 'Pembuat',
     fCategory: 'Kategori',
     fLicense: 'Lisensi',
-    fRepoUrl: 'URL Repositori GitHub (https://)',
+    fRepoUrl: 'URL Repositori (GitHub / GitLab / Codeberg)',
     fDownloadUrl: 'URL Unduhan .rpk Resmi (https://)',
-    fSummaryEn: 'Ringkasan (English)',
-    fSummaryId: 'Ringkasan (Bahasa Indonesia)',
+    fDescription: 'Deskripsi',
+    fDescriptionPlaceholder: 'Tulis deskripsi singkat bebas (Bahasa Indonesia atau Inggris)…',
     fOfflineOnly: 'Berjalan offline penuh (tanpa aplikasi pendamping di ponsel)',
     openPr: 'Buka PR GitHub',
     countFormat: (shown, total) => `${shown} dari ${total} aplikasi`,
     inspectOk: (meta) =>
       `Terverifikasi lokal: ${meta.appName} (${meta.packageName}) · v${meta.versionName || '0'} (code ${meta.versionCode}) · ${formatBytes(meta.sizeBytes)}`,
-    warnMissingFile: 'Masukkan file .rpk lokal agar sizeBytes, versionCode, dan SHA-256 terisi otomatis.',
-    warnInvalidUrls: 'URL repositori dan unduhan harus diawali https://',
+    valReady: 'Semua verifikasi lulus — aman untuk Salin JSON dan buka PR GitHub.',
+    valMissingRpk: 'Masukkan file .rpk lokal dulu agar manifest.json, sizeBytes, dan SHA-256 terverifikasi.',
+    valPending: (n) => `${n} kolom/verifikasi wajib perlu dilengkapi sebelum Salin JSON & Buka PR aktif.`,
+    valUnsafe: 'Mengandung karakter HTML, skrip, tautan, atau karakter kontrol yang dilarang.',
+    valNameReq: 'Isi nama tampilan (2–48 karakter teks biasa, tanpa URL).',
+    valPkgReq: 'Gunakan format reverse-domain seperti com.author.app (huruf, angka, garis bawah, titik).',
+    valPkgMismatch: (pkg) => `Harus sama dengan packageName dari manifest .rpk (${pkg}).`,
+    valVersionReq: 'Isi versi valid seperti 1.0.0 atau 1.2.3-beta.',
+    valAuthorReq: 'Gunakan 2–39 karakter nama/handle aman (huruf, angka, spasi, ., _, -).',
+    valCategoryReq: 'Pilih salah satu kategori katalog yang tersedia.',
+    valLicenseReq: 'Isi nama lisensi valid seperti MIT, Apache-2.0, atau GPL-3.0.',
+    valRepoReq: 'Wajib URL https:// repositori di github.com, gitlab.com, atau codeberg.org (/owner/repo).',
+    valDownloadReq: 'Wajib URL unduhan rilis langsung https:// berakhiran .rpk di GitHub, GitLab, atau Codeberg.',
+    valDescReq: 'Tulis deskripsi teks biasa (8–220 karakter, tanpa tag HTML atau tautan).',
     themeToDark: 'Ganti ke tema gelap',
     themeToLight: 'Ganti ke tema terang',
     pageTitles: {
@@ -466,10 +501,11 @@ const state = {
   filter: 'all',
   query: '',
   catalog: null,
-  selectedAppId: null,
   activeDetailApp: null,
   inspectedRpk: null,
-  activeScreenAnim: null,
+  touchedFields: new Set(),
+  submitAttempted: false,
+  submitValid: false,
 };
 
 const dom = {};
@@ -494,7 +530,46 @@ function safeHttpsUrl(url) {
   if (typeof url !== 'string' || !/^https:\/\//i.test(url.trim())) return null;
   try {
     const parsed = new URL(url.trim());
-    return parsed.protocol === 'https:' ? parsed.href : null;
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+function validateTrustedRepoUrl(raw) {
+  const safe = safeHttpsUrl(raw);
+  if (!safe) return null;
+  try {
+    const u = new URL(safe);
+    if (!TRUSTED_REPO_HOSTS.has(u.hostname.toLowerCase())) return null;
+    if (u.search || u.hash) return null;
+    const segments = u.pathname.split('/').filter(Boolean);
+    if (segments.length < 2) return null;
+    if (segments.some((s) => s === '.' || s === '..' || UNSAFE_TEXT_RE.test(s))) return null;
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
+function validateTrustedRpkUrl(raw) {
+  const safe = safeHttpsUrl(raw);
+  if (!safe) return null;
+  try {
+    const u = new URL(safe);
+    const host = u.hostname.toLowerCase();
+    if (!TRUSTED_DOWNLOAD_HOSTS.has(host)) return null;
+    const segments = u.pathname.split('/').filter(Boolean);
+    if (segments.some((s) => s === '.' || s === '..' || UNSAFE_TEXT_RE.test(s))) return null;
+    if (!/\.rpk$/i.test(u.pathname)) return null;
+    if (host === 'github.com') {
+      // Must be /<owner>/<repo>/releases/download/<tag>/<file>.rpk
+      if (segments.length < 6 || segments[2] !== 'releases' || segments[3] !== 'download') return null;
+    } else if (segments.length < 3) {
+      return null;
+    }
+    return u.href;
   } catch {
     return null;
   }
@@ -645,7 +720,7 @@ function makeMiniIcon(kind) {
 }
 
 /**
- * Renders bespoke Band 9 192x490 AMOLED UI artwork declaratively via SVG DOM.
+ * Renders bespoke Band 9 192x490 AMOLED UI artwork inside the App Detail sheet.
  */
 function renderBandPreview(svgRoot, app, animate = false) {
   if (!svgRoot || !app) return;
@@ -835,20 +910,14 @@ function renderBandPreview(svgRoot, app, animate = false) {
   svgRoot.appendChild(stageGroup);
 
   if (animate && typeof stageGroup.animate === 'function' && !prefersReducedMotion()) {
-    if (svgRoot === dom.heroBandSvg && state.activeScreenAnim) {
-      state.activeScreenAnim.cancel();
-    }
-    const anim = stageGroup.animate(
+    stageGroup.style.transformOrigin = '96px 245px';
+    stageGroup.animate(
       [
         { opacity: 0.25, transform: 'scale(0.96)' },
         { opacity: 1, transform: 'scale(1)' },
       ],
       { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
     );
-    stageGroup.style.transformOrigin = '96px 245px';
-    if (svgRoot === dom.heroBandSvg) {
-      state.activeScreenAnim = anim;
-    }
   }
 }
 
@@ -1061,11 +1130,9 @@ function applyLanguage(nextLang) {
   document.documentElement.lang = state.lang;
   writeStorage(LANG_STORAGE_KEY, state.lang);
 
-  document.querySelectorAll('.lang-btn').forEach((btn) => {
-    const active = btn.dataset.lang === state.lang;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
+  if (dom.langSelect) {
+    dom.langSelect.value = state.lang;
+  }
 
   document.querySelectorAll('[data-i18n]').forEach((node) => {
     const key = node.dataset.i18n;
@@ -1081,13 +1148,13 @@ function applyLanguage(nextLang) {
   }
 
   dom.searchInput.setAttribute('placeholder', t('searchPlaceholder'));
+  dom.fDescription.setAttribute('placeholder', t('fDescriptionPlaceholder'));
   updateThemeButtonAria();
   renderApkProof();
   renderInstallSteps();
   renderDocumentation();
 
   if (state.catalog) {
-    renderHeroSwitcher();
     renderCatalog();
     if (state.activeDetailApp && dom.detailDialog.open) {
       populateDetailDialog(state.activeDetailApp);
@@ -1139,40 +1206,6 @@ function renderApkProof() {
     dom.apkShaValue.removeAttribute('title');
     dom.copyApkShaBtn.hidden = true;
   }
-}
-
-function selectHeroApp(app, animate = true) {
-  if (!app) return;
-  state.selectedAppId = app.id;
-  dom.heroPreviewName.textContent = app.name;
-  dom.heroPreviewCaption.textContent = localizedText(app.summary);
-  renderBandPreview(dom.heroBandSvg, app, animate);
-
-  dom.heroSwitcher.querySelectorAll('.stage-chip').forEach((chip) => {
-    const active = chip.dataset.appId === app.id;
-    chip.classList.toggle('is-active', active);
-    chip.setAttribute('aria-pressed', String(active));
-  });
-
-  dom.catalogGrid.querySelectorAll('.app-card').forEach((card) => {
-    card.classList.toggle('is-selected', card.dataset.appId === app.id);
-  });
-}
-
-function renderHeroSwitcher() {
-  clearNode(dom.heroSwitcher);
-  const apps = (state.catalog && state.catalog.apps) || [];
-  apps.forEach((app) => {
-    const active = app.id === state.selectedAppId;
-    const chip = el('button', {
-      type: 'button',
-      className: `stage-chip${active ? ' is-active' : ''}`,
-      dataset: { appId: app.id },
-      'aria-pressed': String(active),
-      onClick: () => selectHeroApp(app, true),
-    }, app.name);
-    dom.heroSwitcher.appendChild(chip);
-  });
 }
 
 function getFilteredApps() {
@@ -1246,8 +1279,8 @@ function buildAppCard(app) {
         'aria-disabled': 'true',
       }, t('comingSoon'));
 
-  const card = el('article', {
-    className: `app-card${isSoon ? ' is-coming-soon' : ''}${state.selectedAppId === app.id ? ' is-selected' : ''}`,
+  return el('article', {
+    className: `app-card${isSoon ? ' is-coming-soon' : ''}`,
     dataset: { appId: app.id },
   },
     el('div', { className: 'card-inner' },
@@ -1271,14 +1304,6 @@ function buildAppCard(app) {
       actionEl
     )
   );
-
-  card.addEventListener('pointerenter', (e) => {
-    if (e.pointerType === 'mouse' && state.selectedAppId !== app.id) {
-      selectHeroApp(app, true);
-    }
-  });
-
-  return card;
 }
 
 function renderCatalogSkeleton() {
@@ -1390,7 +1415,6 @@ function populateDetailDialog(app) {
 
 function openDetailDialog(app, syncUrl = true) {
   state.activeDetailApp = app;
-  selectHeroApp(app, true);
   populateDetailDialog(app);
 
   if (syncUrl && window.history && typeof window.history.replaceState === 'function') {
@@ -1424,6 +1448,8 @@ async function handleRpkFile(file) {
     if (!dom.fName.value.trim()) dom.fName.value = meta.appName;
     dom.fPackage.value = meta.packageName;
     if (meta.versionName) dom.fVersion.value = meta.versionName;
+    state.touchedFields.add('f-package');
+    if (meta.versionName) state.touchedFields.add('f-version');
     updateSubmitSnippet();
   } catch (err) {
     state.inspectedRpk = null;
@@ -1433,17 +1459,153 @@ async function handleRpkFile(file) {
   }
 }
 
+function normalizePlainText(value) {
+  return String(value || '').replace(/\s+/g, ' ').trim();
+}
+
+function setFieldValidationState(input, errorMessage) {
+  if (!input) return;
+  const errorId = input.dataset.error;
+  const errorNode = errorId ? document.getElementById(errorId) : null;
+  const showError = Boolean(errorMessage) && (state.submitAttempted || state.touchedFields.has(input.id));
+
+  if (typeof input.setCustomValidity === 'function') {
+    input.setCustomValidity(errorMessage || '');
+  }
+  input.setAttribute('aria-invalid', showError ? 'true' : 'false');
+
+  if (errorNode) {
+    errorNode.textContent = showError ? errorMessage : '';
+    errorNode.classList.toggle('is-visible', showError);
+    if (showError) {
+      input.setAttribute('aria-describedby', errorId);
+    } else {
+      input.removeAttribute('aria-describedby');
+    }
+  }
+}
+
+function validateSubmitForm() {
+  const fields = [
+    {
+      input: dom.fName,
+      check: (raw) => {
+        const val = normalizePlainText(raw);
+        if (UNSAFE_TEXT_RE.test(raw)) return t('valUnsafe');
+        if (val.length < 2 || val.length > 48 || URL_IN_TEXT_RE.test(val)) return t('valNameReq');
+        return '';
+      },
+    },
+    {
+      input: dom.fPackage,
+      check: (raw) => {
+        const val = raw.trim();
+        if (UNSAFE_TEXT_RE.test(raw)) return t('valUnsafe');
+        if (!PACKAGE_RE.test(val) || val.length > 80) return t('valPkgReq');
+        if (state.inspectedRpk && state.inspectedRpk.packageName && val !== state.inspectedRpk.packageName) {
+          return I18N[state.lang].valPkgMismatch(state.inspectedRpk.packageName);
+        }
+        return '';
+      },
+    },
+    {
+      input: dom.fVersion,
+      check: (raw) => {
+        const val = raw.trim();
+        if (UNSAFE_TEXT_RE.test(raw)) return t('valUnsafe');
+        if (!VERSION_RE.test(val) || val.length > 24) return t('valVersionReq');
+        return '';
+      },
+    },
+    {
+      input: dom.fAuthor,
+      check: (raw) => {
+        const val = normalizePlainText(raw);
+        if (UNSAFE_TEXT_RE.test(raw)) return t('valUnsafe');
+        if (!AUTHOR_RE.test(val)) return t('valAuthorReq');
+        return '';
+      },
+    },
+    {
+      input: dom.fCategory,
+      check: (raw) => (VALID_CATEGORIES.has(raw) ? '' : t('valCategoryReq')),
+    },
+    {
+      input: dom.fLicense,
+      check: (raw) => {
+        const val = raw.trim();
+        if (UNSAFE_TEXT_RE.test(raw)) return t('valUnsafe');
+        if (!LICENSE_RE.test(val)) return t('valLicenseReq');
+        return '';
+      },
+    },
+    {
+      input: dom.fRepo,
+      check: (raw) => {
+        if (UNSAFE_TEXT_RE.test(raw)) return t('valUnsafe');
+        return validateTrustedRepoUrl(raw) ? '' : t('valRepoReq');
+      },
+    },
+    {
+      input: dom.fDownload,
+      check: (raw) => {
+        if (UNSAFE_TEXT_RE.test(raw)) return t('valUnsafe');
+        return validateTrustedRpkUrl(raw) ? '' : t('valDownloadReq');
+      },
+    },
+    {
+      input: dom.fDescription,
+      check: (raw) => {
+        const val = normalizePlainText(raw);
+        if (UNSAFE_TEXT_RE.test(raw) || URL_IN_TEXT_RE.test(val)) return t('valUnsafe');
+        if (val.length < 8 || val.length > 220) return t('valDescReq');
+        return '';
+      },
+    },
+  ];
+
+  let invalidCount = 0;
+  let firstInvalidInput = null;
+  let hasUnsafeContent = false;
+
+  for (const item of fields) {
+    const err = item.check(item.input.value);
+    setFieldValidationState(item.input, err);
+    if (err) {
+      invalidCount += 1;
+      if (!firstInvalidInput) firstInvalidInput = item.input;
+      if (err === t('valUnsafe')) hasUnsafeContent = true;
+    }
+  }
+
+  const hasValidRpk = Boolean(
+    state.inspectedRpk &&
+    isHexSha256(state.inspectedRpk.sha256) &&
+    Number.isFinite(state.inspectedRpk.sizeBytes) &&
+    state.inspectedRpk.sizeBytes > 0
+  );
+
+  const totalRemaining = invalidCount + (hasValidRpk ? 0 : 1);
+  return {
+    isValid: totalRemaining === 0,
+    hasValidRpk,
+    invalidCount,
+    totalRemaining,
+    firstInvalidInput,
+    hasUnsafeContent,
+  };
+}
+
 function buildPrEntryObject() {
-  const rawName = dom.fName.value.trim() || state.inspectedRpk?.appName || 'My QuickApp';
+  const rawName = normalizePlainText(dom.fName.value) || state.inspectedRpk?.appName || 'My QuickApp';
   const rawPkg = dom.fPackage.value.trim() || state.inspectedRpk?.packageName || 'com.example.quickapp';
-  const rawVersion = dom.fVersion.value.trim() || state.inspectedRpk?.versionName || '1.0.0';
-  const rawAuthor = dom.fAuthor.value.trim() || 'your-handle';
-  const category = dom.fCategory.value || 'utilities';
+  const rawVersion = dom.fVersion.value.trim().replace(/^v/i, '') || state.inspectedRpk?.versionName || '1.0.0';
+  const rawAuthor = normalizePlainText(dom.fAuthor.value) || 'your-handle';
+  const category = VALID_CATEGORIES.has(dom.fCategory.value) ? dom.fCategory.value : 'utilities';
   const license = dom.fLicense.value.trim() || 'MIT';
-  const repoUrl = safeHttpsUrl(dom.fRepo.value);
-  const downloadUrl = safeHttpsUrl(dom.fDownload.value);
-  const summaryEn = dom.fSummaryEn.value.trim() || 'Short summary of your QuickApp.';
-  const summaryId = dom.fSummaryId.value.trim() || summaryEn;
+  const repoUrl = validateTrustedRepoUrl(dom.fRepo.value);
+  const downloadUrl = validateTrustedRpkUrl(dom.fDownload.value);
+  const description = normalizePlainText(dom.fDescription.value) || 'Short description of your QuickApp.';
   const offlineOnly = Boolean(dom.fOffline.checked);
   const slug = rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'quickapp';
 
@@ -1452,64 +1614,85 @@ function buildPrEntryObject() {
   badges.push('Global');
 
   return {
-    entry: {
-      id: slug,
-      packageName: rawPkg,
-      name: rawName,
-      manifestName: state.inspectedRpk?.appName || rawName,
-      author: rawAuthor,
-      category,
-      status: 'available',
-      version: rawVersion,
-      manifestVersion: state.inspectedRpk?.versionName || rawVersion,
-      versionCode: state.inspectedRpk?.versionCode ?? 1,
-      sizeBytes: state.inspectedRpk?.sizeBytes ?? null,
-      sha256: state.inspectedRpk?.sha256 ?? null,
-      license,
-      offlineOnly,
-      globalCompatible: true,
-      badges,
-      repoUrl: repoUrl || 'https://github.com/OWNER/REPO',
-      downloadUrl: downloadUrl || 'https://github.com/OWNER/REPO/releases/download/v1.0.0/APP.rpk',
-      summary: { en: summaryEn, id: summaryId },
-      description: { en: summaryEn, id: summaryId },
-      notes: { en: '', id: '' },
-      preview: {
-        kind: slug,
-        themeColor: '#22D3EE',
-        statusTime: '09:41',
-        title: rawName,
-        metric: rawVersion,
-        metricLabel: 'RELEASE',
-        rows: [
-          { label: 'MODE', value: offlineOnly ? 'OFFLINE' : 'LINKED' },
-          { label: 'LICENSE', value: license.toUpperCase().slice(0, 10) },
-        ],
-        cta: 'OPEN',
-      },
+    id: slug,
+    packageName: rawPkg,
+    name: rawName,
+    manifestName: state.inspectedRpk?.appName || rawName,
+    author: rawAuthor,
+    category,
+    status: 'available',
+    version: rawVersion,
+    manifestVersion: state.inspectedRpk?.versionName || rawVersion,
+    versionCode: state.inspectedRpk?.versionCode ?? 1,
+    sizeBytes: state.inspectedRpk?.sizeBytes ?? null,
+    sha256: state.inspectedRpk?.sha256 ?? null,
+    license,
+    offlineOnly,
+    globalCompatible: true,
+    badges,
+    repoUrl: repoUrl || 'https://github.com/OWNER/REPO',
+    downloadUrl: downloadUrl || 'https://github.com/OWNER/REPO/releases/download/v1.0.0/APP.rpk',
+    summary: { en: description, id: description },
+    description: { en: description, id: description },
+    notes: { en: '', id: '' },
+    preview: {
+      kind: slug,
+      themeColor: '#22D3EE',
+      statusTime: '09:41',
+      title: rawName,
+      metric: rawVersion,
+      metricLabel: 'RELEASE',
+      rows: [
+        { label: 'MODE', value: offlineOnly ? 'OFFLINE' : 'LINKED' },
+        { label: 'LICENSE', value: license.toUpperCase().slice(0, 10) },
+      ],
+      cta: 'OPEN',
     },
-    hasValidUrls: Boolean(repoUrl && downloadUrl),
   };
 }
 
 function updateSubmitSnippet() {
   if (!dom.jsonOutput) return;
-  const { entry, hasValidUrls } = buildPrEntryObject();
+  const descLen = dom.fDescription.value.length;
+  dom.descCounter.textContent = `${descLen} / 220`;
+
+  const validation = validateSubmitForm();
+  state.submitValid = validation.isValid;
+
+  const entry = buildPrEntryObject();
   dom.jsonOutput.textContent = JSON.stringify(entry, null, 2);
 
-  const warnings = [];
-  if (!state.inspectedRpk) warnings.push(t('warnMissingFile'));
-  if ((dom.fRepo.value.trim() || dom.fDownload.value.trim()) && !hasValidUrls) {
-    warnings.push(t('warnInvalidUrls'));
-  }
+  dom.copyJsonBtn.classList.toggle('is-disabled', !validation.isValid);
+  dom.copyJsonBtn.setAttribute('aria-disabled', String(!validation.isValid));
+  dom.openPrBtn.classList.toggle('is-disabled', !validation.isValid);
+  dom.openPrBtn.setAttribute('aria-disabled', String(!validation.isValid));
 
-  if (warnings.length > 0) {
-    dom.snippetWarn.hidden = false;
-    dom.snippetWarn.textContent = warnings.join(' ');
+  dom.snippetWarn.hidden = false;
+  if (validation.isValid) {
+    dom.snippetWarn.className = 'snippet-warn is-valid';
+    dom.snippetWarn.textContent = t('valReady');
+  } else if (validation.hasUnsafeContent) {
+    dom.snippetWarn.className = 'snippet-warn is-error';
+    dom.snippetWarn.textContent = t('valUnsafe');
+  } else if (!validation.hasValidRpk) {
+    dom.snippetWarn.className = 'snippet-warn';
+    dom.snippetWarn.textContent = t('valMissingRpk');
   } else {
-    dom.snippetWarn.hidden = true;
-    dom.snippetWarn.textContent = '';
+    dom.snippetWarn.className = state.submitAttempted ? 'snippet-warn is-error' : 'snippet-warn';
+    dom.snippetWarn.textContent = I18N[state.lang].valPending(validation.totalRemaining);
   }
+}
+
+function revealSubmitErrors() {
+  state.submitAttempted = true;
+  const validation = validateSubmitForm();
+  updateSubmitSnippet();
+  if (!validation.hasValidRpk) {
+    dom.rpkDropzone.focus();
+  } else if (validation.firstInvalidInput) {
+    validation.firstInvalidInput.focus();
+  }
+  return validation.isValid;
 }
 
 async function loadCatalog() {
@@ -1529,16 +1712,10 @@ async function loadCatalog() {
     state.catalog = data;
 
     renderApkProof();
-    renderHeroSwitcher();
 
     const params = new URLSearchParams(window.location.search);
     const deepAppId = params.get('app');
     const matchedDeepApp = deepAppId ? data.apps.find((a) => a.id === deepAppId) : null;
-    const initialApp = matchedDeepApp || data.apps[0];
-
-    if (initialApp) {
-      selectHeroApp(initialApp, false);
-    }
 
     renderCatalog();
     requestAnimationFrame(() => updateFilterPill());
@@ -1556,6 +1733,7 @@ async function loadCatalog() {
 }
 
 function cacheDom() {
+  dom.langSelect = document.getElementById('lang-select');
   dom.themeToggle = document.getElementById('theme-toggle');
   dom.apkDownloadBtn = document.getElementById('apk-download-btn');
   dom.apkVersionMeta = document.getElementById('apk-version-meta');
@@ -1565,10 +1743,6 @@ function cacheDom() {
   dom.apkShaValue = document.getElementById('apk-sha-value');
   dom.copyApkShaBtn = document.getElementById('copy-apk-sha-btn');
 
-  dom.heroPreviewName = document.getElementById('hero-preview-name');
-  dom.heroBandSvg = document.getElementById('hero-band-svg');
-  dom.heroSwitcher = document.getElementById('hero-app-switcher');
-  dom.heroPreviewCaption = document.getElementById('hero-preview-caption');
   dom.installStepsGrid = document.getElementById('install-steps-grid');
 
   dom.catalogCount = document.getElementById('catalog-count');
@@ -1605,7 +1779,6 @@ function cacheDom() {
   dom.detailHandoff = document.getElementById('detail-handoff');
 
   dom.submitDialog = document.getElementById('submit-dialog');
-  dom.openSubmitBtn = document.getElementById('open-submit-btn');
   dom.rpkDropzone = document.getElementById('rpk-dropzone');
   dom.rpkFileInput = document.getElementById('rpk-file-input');
   dom.inspectStatus = document.getElementById('inspect-status');
@@ -1618,18 +1791,18 @@ function cacheDom() {
   dom.fLicense = document.getElementById('f-license');
   dom.fRepo = document.getElementById('f-repo');
   dom.fDownload = document.getElementById('f-download');
-  dom.fSummaryEn = document.getElementById('f-summary-en');
-  dom.fSummaryId = document.getElementById('f-summary-id');
+  dom.fDescription = document.getElementById('f-description');
+  dom.descCounter = document.getElementById('desc-counter');
   dom.fOffline = document.getElementById('f-offline');
   dom.snippetWarn = document.getElementById('snippet-warn');
   dom.jsonOutput = document.getElementById('json-output');
   dom.copyJsonBtn = document.getElementById('copy-json-btn');
+  dom.openPrBtn = document.getElementById('open-pr-btn');
 }
 
 function bindEvents() {
-  // Delegated click handler for all tab navigation links and Submit .rpk buttons
   document.addEventListener('click', (e) => {
-    const submitTrigger = e.target.closest('[data-open-submit], #open-submit-btn');
+    const submitTrigger = e.target.closest('[data-open-submit]');
     if (submitTrigger) {
       e.preventDefault();
       openSubmitDialog();
@@ -1662,8 +1835,8 @@ function bindEvents() {
     applyTheme(state.theme === 'dark' ? 'light' : 'dark');
   });
 
-  document.querySelectorAll('.lang-btn').forEach((btn) => {
-    btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+  dom.langSelect.addEventListener('change', () => {
+    applyLanguage(dom.langSelect.value);
   });
 
   dom.copyApkShaBtn.addEventListener('click', async () => {
@@ -1780,12 +1953,41 @@ function bindEvents() {
     if (file) handleRpkFile(file);
   });
 
-  dom.submitForm.addEventListener('input', updateSubmitSnippet);
-  dom.submitForm.addEventListener('change', updateSubmitSnippet);
+  dom.submitForm.addEventListener('blur', (e) => {
+    if (e.target && e.target.id) {
+      state.touchedFields.add(e.target.id);
+      updateSubmitSnippet();
+    }
+  }, true);
+
+  dom.submitForm.addEventListener('input', (e) => {
+    if (e.target && e.target.id && (state.touchedFields.has(e.target.id) || UNSAFE_TEXT_RE.test(e.target.value))) {
+      state.touchedFields.add(e.target.id);
+    }
+    updateSubmitSnippet();
+  });
+
+  dom.submitForm.addEventListener('change', (e) => {
+    if (e.target && e.target.id) {
+      state.touchedFields.add(e.target.id);
+    }
+    updateSubmitSnippet();
+  });
 
   dom.copyJsonBtn.addEventListener('click', async () => {
+    if (!state.submitValid) {
+      revealSubmitErrors();
+      return;
+    }
     if (await copyText(dom.jsonOutput.textContent)) {
       flashCopyFeedback(dom.copyJsonBtn, t('copyJson'));
+    }
+  });
+
+  dom.openPrBtn.addEventListener('click', (e) => {
+    if (!state.submitValid) {
+      e.preventDefault();
+      revealSubmitErrors();
     }
   });
 

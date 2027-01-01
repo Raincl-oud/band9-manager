@@ -197,9 +197,9 @@ a,
   min-height: var(--header-h);
   margin: 0 auto;
   padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
 }
 
@@ -210,10 +210,12 @@ a,
   text-decoration: none;
   white-space: nowrap;
   flex-shrink: 0;
+  min-width: 0;
 }
 
 .brand-mark {
   display: block;
+  flex-shrink: 0;
 }
 
 .brand-wordmark {
@@ -232,9 +234,9 @@ a,
 .primary-tabs {
   display: flex;
   align-items: stretch;
+  justify-content: center;
   gap: 4px;
   align-self: stretch;
-  margin: 0 auto;
 }
 
 .primary-tab {
@@ -300,42 +302,6 @@ a,
   }
 }
 
-/* Prominent Header Submit .rpk CTA */
-.submit-cta-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 13px;
-  border: 1px solid var(--accent-cyan);
-  border-radius: var(--radius-sm);
-  background: var(--accent-cyan);
-  color: var(--accent-cyan-ink);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    transform 100ms var(--ease-out),
-    background-color 150ms var(--ease-out),
-    border-color 150ms var(--ease-out),
-    color 150ms var(--ease-out);
-}
-
-.submit-cta-btn:active {
-  transform: scale(0.96);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .submit-cta-btn:hover {
-    background: var(--ink-primary);
-    border-color: var(--ink-primary);
-    color: var(--bg-canvas);
-  }
-}
-
 /* Top-Level View Switching (Zero-FOUC via :root[data-tab]) */
 .view-section {
   display: none;
@@ -362,35 +328,63 @@ a,
 .header-controls {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   flex-shrink: 0;
 }
 
-.lang-switch {
+/* Compact Language Dropdown */
+.lang-select-wrap {
+  position: relative;
   display: inline-flex;
-  padding: 2px;
+  align-items: center;
+  height: 34px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg-well);
-}
-
-.lang-btn {
-  border: 0;
-  background: transparent;
-  padding: 4px 8px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--ink-secondary);
-  border-radius: 3px;
-  cursor: pointer;
-  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
-}
-
-.lang-btn.is-active {
   background: var(--bg-surface);
   color: var(--ink-primary);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.lang-globe {
+  position: absolute;
+  left: 9px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.lang-chevron {
+  position: absolute;
+  right: 8px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.lang-select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-primary);
+  padding: 0 24px 0 27px;
+  font-size: 0.78125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.lang-select:focus-visible {
+  outline: 2px solid var(--accent-cyan-bright);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lang-select-wrap:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-well);
+  }
 }
 
 .icon-btn {
@@ -517,9 +511,6 @@ a,
 /* Hero Section */
 .hero {
   border-bottom: 1px solid var(--border);
-  min-height: calc(100svh - var(--header-h));
-  display: flex;
-  align-items: stretch;
 }
 
 .hero-grid {
@@ -527,18 +518,27 @@ a,
   max-width: var(--container-max);
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(300px, 0.82fr);
+  grid-template-columns: minmax(0, 1.18fr) minmax(320px, 0.82fr);
   border-left: 1px solid var(--border);
   border-right: 1px solid var(--border);
 }
 
 .hero-copy {
-  padding: clamp(32px, 5vw, 68px) clamp(20px, 4vw, 52px);
+  padding: clamp(32px, 5vw, 60px) clamp(20px, 4vw, 48px);
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-width: 0;
   border-right: 1px solid var(--border);
+}
+
+.hero-proof-col {
+  background: var(--bg-well);
+  padding: clamp(24px, 4vw, 48px) clamp(20px, 3vw, 36px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
 }
 
 .hero-title {
@@ -588,14 +588,14 @@ a,
 
 /* Zero-Internet Proof Ledger */
 .proof-ledger {
-  margin-top: 36px;
-  padding: 18px 20px;
+  margin-top: 0;
+  padding: 20px 22px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   width: 100%;
   min-width: 0;
-  max-width: 580px;
+  max-width: 520px;
 }
 
 .proof-head {
@@ -2207,19 +2207,50 @@ dialog[data-closing="true"]::backdrop {
   color: var(--ink-secondary);
 }
 
+.field label {
+  display: block;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.char-counter {
+  font-size: 0.71875rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
 .field-span-2 {
   grid-column: span 2;
 }
 
 .field input,
-.field select {
-  height: 38px;
+.field select,
+.field textarea {
   padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
   color: var(--ink-primary);
   font-size: 0.875rem;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.field input,
+.field select {
+  height: 38px;
+}
+
+.field textarea {
+  padding: 9px 10px;
+  resize: vertical;
+  min-height: 74px;
+  line-height: 1.5;
+  font-family: inherit;
 }
 
 .field input.mono-input {
@@ -2228,10 +2259,57 @@ dialog[data-closing="true"]::backdrop {
 }
 
 .field input:focus,
-.field select:focus {
+.field select:focus,
+.field textarea:focus {
   outline: none;
   border-color: var(--accent-cyan-bright);
   box-shadow: 0 0 0 3px var(--accent-cyan-soft);
+}
+
+.field :is(input, select, textarea):is(:user-invalid, [aria-invalid="true"]) {
+  border-color: var(--accent-danger);
+  background: var(--accent-danger-soft);
+}
+
+.field-error {
+  display: none;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--accent-danger);
+}
+
+.field-error.is-visible {
+  display: block;
+}
+
+.copy-chip:disabled,
+.copy-chip.is-disabled,
+.btn.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: auto;
+}
+
+.snippet-warn {
+  margin: 0;
+  padding: 9px 12px;
+  background: var(--accent-orange-soft);
+  color: var(--accent-orange);
+  font-size: 0.78125rem;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.snippet-warn.is-valid {
+  background: var(--accent-emerald-soft);
+  color: var(--accent-emerald);
+}
+
+.snippet-warn.is-error {
+  background: var(--accent-danger-soft);
+  color: var(--accent-danger);
 }
 
 .checkbox-inline {
@@ -2265,15 +2343,6 @@ dialog[data-closing="true"]::backdrop {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.snippet-warn {
-  margin: 0;
-  padding: 8px 12px;
-  background: var(--accent-orange-soft);
-  color: var(--accent-orange);
-  font-size: 0.78125rem;
-  border-bottom: 1px solid var(--border);
 }
 
 .json-output {
@@ -2343,33 +2412,32 @@ dialog[data-closing="true"]::backdrop {
 
 @media (max-width: 760px) {
   :root {
-    --header-h: 102px;
+    --header-h: 98px;
   }
 
   .header-inner {
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 0;
+    column-gap: 10px;
     padding-top: 8px;
     padding-bottom: 0;
   }
 
   .brand {
+    grid-column: 1;
+    grid-row: 1;
     min-height: 40px;
   }
 
   .header-controls {
+    grid-column: 2;
+    grid-row: 1;
     gap: 6px;
   }
 
-  .submit-cta-btn {
-    min-height: 34px;
-    padding: 0 10px;
-    font-size: 0.75rem;
-  }
-
   .primary-tabs {
-    order: 3;
-    flex-basis: 100%;
+    grid-column: 1 / -1;
+    grid-row: 2;
     margin: 8px -16px 0;
     padding: 0 12px;
     border-top: 1px solid var(--border);
@@ -2442,7 +2510,9 @@ dialog[data-closing="true"]::backdrop {
 @media (pointer: coarse) {
   .search-input,
   .field input,
-  .field select {
+  .field select,
+  .field textarea,
+  .lang-select {
     font-size: 16px;
   }
 }

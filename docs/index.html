@@ -82,16 +82,19 @@
       </nav>
 
       <div class="header-controls">
-        <button type="button" class="submit-cta-btn" id="open-submit-btn">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14"/>
+        <div class="lang-select-wrap">
+          <svg class="lang-globe" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M3.6 9h16.8M3.6 15h16.8"/>
+            <path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
           </svg>
-          <span data-i18n="navSubmit">Submit .rpk</span>
-        </button>
-
-        <div class="lang-switch" role="group" aria-label="Language">
-          <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
-          <button type="button" class="lang-btn" data-lang="id" aria-pressed="false">ID</button>
+          <select id="lang-select" class="lang-select" aria-label="Language">
+            <option value="en">EN</option>
+            <option value="id">ID</option>
+          </select>
+          <svg class="lang-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
         </div>
 
         <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch to dark theme" title="Switch to dark theme">
@@ -108,7 +111,7 @@
   </header>
 
   <main id="main-content">
-    <!-- TAB 1: INSTALL (Intro + APK Download + Quick Start) -->
+    <!-- TAB 1: INSTALL (Intro + APK Download + Zero-Internet Proof + Quick Start) -->
     <section class="view-section" id="view-install" data-view="install" aria-labelledby="hero-title">
       <div class="hero">
         <div class="hero-grid">
@@ -129,14 +132,16 @@
             </div>
 
             <div class="apk-meta-row hero-anim hero-anim-2" id="apk-meta-row">
-              <span class="mono-meta" id="apk-version-meta">v0.15.7 · API 26–36</span>
+              <span class="mono-meta" id="apk-version-meta">v0.19.8 · API 26–36</span>
               <span class="meta-sep" aria-hidden="true">/</span>
               <span class="mono-meta" id="apk-size-meta">106 KB</span>
               <span class="meta-sep" aria-hidden="true">/</span>
               <span class="mono-meta" id="apk-date-meta">2027-01-01</span>
             </div>
+          </div>
 
-            <section class="proof-ledger hero-anim hero-anim-2" aria-labelledby="proof-title">
+          <div class="hero-proof-col hero-anim hero-anim-2">
+            <section class="proof-ledger" aria-labelledby="proof-title">
               <div class="proof-head">
                 <h2 id="proof-title" class="proof-title" data-i18n="proofTitle">Zero-Internet Proof</h2>
                 <span class="status-pill status-emerald">
@@ -167,31 +172,6 @@
                 </button>
               </div>
             </section>
-          </div>
-
-          <div class="hero-stage hero-anim hero-anim-3">
-            <div class="stage-frame">
-              <div class="stage-header">
-                <span class="stage-label" id="hero-preview-name">KlikBand</span>
-                <span class="stage-dims">192 × 490 OLED</span>
-              </div>
-
-              <div class="capsule-assembly" id="hero-capsule-assembly">
-                <div class="strap strap-top" aria-hidden="true"></div>
-                <div class="capsule-shell" role="img" aria-label="Interactive Xiaomi Smart Band 9 screen preview">
-                  <div class="capsule-bezel">
-                    <div class="capsule-screen">
-                      <svg id="hero-band-svg" class="band-svg" viewBox="0 0 192 490" width="192" height="490" xmlns="http://www.w3.org/2000/svg"></svg>
-                    </div>
-                  </div>
-                  <span class="capsule-sheen" aria-hidden="true"></span>
-                </div>
-                <div class="strap strap-bottom" aria-hidden="true"></div>
-              </div>
-
-              <div class="stage-switcher" id="hero-app-switcher" role="group" aria-label="Preview catalog app on Band 9"></div>
-              <p class="stage-caption" id="hero-preview-caption"></p>
-            </div>
           </div>
         </div>
       </div>
@@ -318,7 +298,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: DOCUMENTATION (Replaces old Setup Checklist Progress) -->
+    <!-- TAB 3: DOCUMENTATION -->
     <section class="view-section" id="view-docs" data-view="docs" aria-labelledby="docs-heading">
       <div class="docs-shell">
         <aside class="docs-sidebar" aria-label="Documentation sections">
@@ -491,51 +471,59 @@
 
         <form class="submit-form" id="submit-form" novalidate>
           <div class="form-grid">
-            <label class="field">
-              <span data-i18n="fAppName">Display Name</span>
-              <input type="text" id="f-name" placeholder="KlikBand" required>
-            </label>
-            <label class="field">
-              <span data-i18n="fPackage">Package Name</span>
-              <input type="text" id="f-package" class="mono-input" placeholder="com.example.app" required>
-            </label>
-            <label class="field">
-              <span data-i18n="fVersion">Release Version</span>
-              <input type="text" id="f-version" class="mono-input" placeholder="1.0.0" required>
-            </label>
-            <label class="field">
-              <span data-i18n="fAuthor">Author</span>
-              <input type="text" id="f-author" placeholder="your-github-handle" required>
-            </label>
-            <label class="field">
-              <span data-i18n="fCategory">Category</span>
-              <select id="f-category">
+            <div class="field">
+              <label for="f-name" data-i18n="fAppName">Display Name</label>
+              <input type="text" id="f-name" maxlength="48" placeholder="KlikBand" autocomplete="off" aria-invalid="false" data-error="err-name" required>
+              <p class="field-error" id="err-name"></p>
+            </div>
+            <div class="field">
+              <label for="f-package" data-i18n="fPackage">Package Name</label>
+              <input type="text" id="f-package" class="mono-input" maxlength="80" placeholder="com.example.app" autocomplete="off" autocapitalize="none" spellcheck="false" aria-invalid="false" data-error="err-package" required>
+              <p class="field-error" id="err-package"></p>
+            </div>
+            <div class="field">
+              <label for="f-version" data-i18n="fVersion">Release Version</label>
+              <input type="text" id="f-version" class="mono-input" maxlength="24" placeholder="1.0.0" autocomplete="off" autocapitalize="none" spellcheck="false" aria-invalid="false" data-error="err-version" required>
+              <p class="field-error" id="err-version"></p>
+            </div>
+            <div class="field">
+              <label for="f-author" data-i18n="fAuthor">Author</label>
+              <input type="text" id="f-author" maxlength="39" placeholder="your-github-handle" autocomplete="off" autocapitalize="none" spellcheck="false" aria-invalid="false" data-error="err-author" required>
+              <p class="field-error" id="err-author"></p>
+            </div>
+            <div class="field">
+              <label for="f-category" data-i18n="fCategory">Category</label>
+              <select id="f-category" aria-invalid="false" data-error="err-category">
                 <option value="utilities">Utilities</option>
                 <option value="fitness">Fitness</option>
                 <option value="lifestyle">Lifestyle</option>
                 <option value="developer">Developer</option>
               </select>
-            </label>
-            <label class="field">
-              <span data-i18n="fLicense">License</span>
-              <input type="text" id="f-license" class="mono-input" value="MIT" placeholder="MIT / GPL-3.0">
-            </label>
-            <label class="field field-span-2">
-              <span data-i18n="fRepoUrl">GitHub Repository URL (https://)</span>
-              <input type="url" id="f-repo" class="mono-input" placeholder="https://github.com/owner/repo" required>
-            </label>
-            <label class="field field-span-2">
-              <span data-i18n="fDownloadUrl">Direct Release .rpk URL (https://)</span>
-              <input type="url" id="f-download" class="mono-input" placeholder="https://github.com/owner/repo/releases/download/v1.0.0/app.rpk" required>
-            </label>
-            <label class="field field-span-2">
-              <span data-i18n="fSummaryEn">Summary (English)</span>
-              <input type="text" id="f-summary-en" placeholder="Short one-line description of what your QuickApp does.">
-            </label>
-            <label class="field field-span-2">
-              <span data-i18n="fSummaryId">Summary (Bahasa Indonesia)</span>
-              <input type="text" id="f-summary-id" placeholder="Deskripsi singkat satu baris tentang fungsi QuickApp.">
-            </label>
+              <p class="field-error" id="err-category"></p>
+            </div>
+            <div class="field">
+              <label for="f-license" data-i18n="fLicense">License</label>
+              <input type="text" id="f-license" class="mono-input" maxlength="24" value="MIT" placeholder="MIT / GPL-3.0" autocomplete="off" spellcheck="false" aria-invalid="false" data-error="err-license" required>
+              <p class="field-error" id="err-license"></p>
+            </div>
+            <div class="field field-span-2">
+              <label for="f-repo" data-i18n="fRepoUrl">Repository URL (GitHub / GitLab / Codeberg)</label>
+              <input type="url" id="f-repo" class="mono-input" maxlength="200" placeholder="https://github.com/owner/repo" autocomplete="off" autocapitalize="none" spellcheck="false" aria-invalid="false" data-error="err-repo" required>
+              <p class="field-error" id="err-repo"></p>
+            </div>
+            <div class="field field-span-2">
+              <label for="f-download" data-i18n="fDownloadUrl">Direct Release .rpk URL (https://)</label>
+              <input type="url" id="f-download" class="mono-input" maxlength="260" placeholder="https://github.com/owner/repo/releases/download/v1.0.0/app.rpk" autocomplete="off" autocapitalize="none" spellcheck="false" aria-invalid="false" data-error="err-download" required>
+              <p class="field-error" id="err-download"></p>
+            </div>
+            <div class="field field-span-2">
+              <div class="field-label-row">
+                <label for="f-description" data-i18n="fDescription">Description</label>
+                <span class="char-counter mono-meta" id="desc-counter">0 / 220</span>
+              </div>
+              <textarea id="f-description" rows="2" maxlength="220" placeholder="Write a short description in English or Bahasa Indonesia…" aria-invalid="false" data-error="err-description" required></textarea>
+              <p class="field-error" id="err-description"></p>
+            </div>
           </div>
 
           <label class="checkbox-inline">
@@ -548,17 +536,17 @@
           <div class="snippet-head">
             <span class="proof-hash-label">docs/data/catalog.json</span>
             <div class="snippet-actions">
-              <button type="button" class="copy-chip" id="copy-json-btn">
+              <button type="button" class="copy-chip is-disabled" id="copy-json-btn" aria-disabled="true">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="9" y="9" width="13" height="13" rx="2"/>
                   <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
                 </svg>
                 <span data-i18n="copyJson">Copy JSON</span>
               </button>
-              <a class="btn btn-primary btn-compact" href="https://github.com/Raincl-oud/band9-manager/edit/main/docs/data/catalog.json" target="_blank" rel="noopener noreferrer" data-i18n="openPr">Open GitHub PR</a>
+              <a class="btn btn-primary btn-compact is-disabled" id="open-pr-btn" href="https://github.com/Raincl-oud/band9-manager/edit/main/docs/data/catalog.json" target="_blank" rel="noopener noreferrer" aria-disabled="true" data-i18n="openPr">Open GitHub PR</a>
             </div>
           </div>
-          <p class="snippet-warn" id="snippet-warn" hidden></p>
+          <p class="snippet-warn" id="snippet-warn" role="status" aria-live="polite"></p>
           <pre class="json-output" id="json-output"></pre>
         </div>
       </div>

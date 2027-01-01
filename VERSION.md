@@ -1,8 +1,13 @@
 # Version Tracker
 
-Current: **0.19.8**
+Current: **0.21.10**
 
 ## History
+- 2027-01-01 | **0.21.10** (from 0.19.8) | `+0M +2m +2f` | Clean up mobile header layout, add language dropdown, simplify Install tab, and harden Submit .rpk validation
+  - `minor`: Replace the header language toggle with a compact dropdown aligned inline with the brand wordmark
+  - `minor`: Add strict per-field security, URL, and manifest validation to the Submit .rpk form with a single free-form description field
+  - `fix`: Remove the Band 9 OLED preview stage from the Install tab and balance the hero with the Zero-Internet Proof card
+  - `fix`: Remove the Submit .rpk button from the top header to eliminate mobile header wrapping
 - 2027-01-01 | **0.19.8** (from 0.15.8) | `+0M +4m +0f` | Restructure web catalog into 3 tabs (Install, Catalog, Docs) with prominent Submit .rpk CTAs and direct APK catalog routing
   - `minor`: Add dedicated Install tab with intro, APK download, and 3-step quick start inside a 3-tab shell
   - `minor`: Add automatic ?tab=catalog routing from Band9 Manager APK with zero-FOUC tab initialization
