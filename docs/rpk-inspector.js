@@ -1,11 +1,12 @@
 /**
  * Zero-dependency client-side .rpk (ZIP) inspector & Web Crypto SHA-256 hasher.
  * Reads EOCD -> Central Directory -> Local File Header -> root manifest.json
- * strictly in memory with hard size/entry/decompression caps.
+ * plus optional raster app icon (PNG/JPEG/WebP) strictly in memory with hard safety caps.
  */
 
 const MAX_RPK_BYTES = 16 * 1024 * 1024;
 const MAX_MANIFEST_BYTES = 512 * 1024;
+const MAX_ICON_BYTES = 512 * 1024;
 const MAX_ZIP_ENTRIES = 2048;
 const EOCD_SIGNATURE = 0x06054b50;
 const CD_SIGNATURE = 0x02014b50;
@@ -16,10 +17,21 @@ const EOCD_MAX_SEARCH = 65557; // 22 + 65535 max comment
 const utf8Decoder = new TextDecoder('utf-8', { fatal: false });
 
 function normalizeEntryPath(rawPath) {
-  let path = rawPath.replace(/\\/g, '/').trim();
+  let path = String(rawPath || '').replace(/\\/g, '/').trim();
   while (path.startsWith('./')) {
     path = path.slice(2);
   }
+  return path;
+}
+
+function normalizeIconRelPath(rawPath) {
+  if (typeof rawPath !== 'string') return null;
+  let path = rawPath.replace(/\\/g, '/').trim();
+  while (path.startsWith('/')) path = path.slice(1);
+  while (path.startsWith('./')) path = path.slice(2);
+  if (!path || path.length > 160) return null;
+  const parts = path.split('/');
+  if (parts.some((seg) => !seg || seg === '.' || seg === '..')) return null;
   return path;
 }
 
@@ -27,6 +39,31 @@ function isUnsafePath(path) {
   if (!path || path.startsWith('/')) return true;
   const parts = path.split('/');
   return parts.some((segment) => segment === '..');
+}
+
+function detectRasterMime(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength < 12 || bytes.byteLength > MAX_ICON_BYTES) {
+    return null;
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+    bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  // WebP: RIFF....WEBP
+  if (
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  return null;
 }
 
 function bytesToHex(bytes) {
@@ -63,7 +100,7 @@ function findEocdOffset(view, len) {
   throw new Error('ZIP End of Central Directory (EOCD) record not found.');
 }
 
-async function inflateDeflateRawBounded(compressedBytes, maxOutputBytes) {
+async function inflateDeflateRawBounded(compressedBytes, maxOutputBytes, label = 'entry') {
   if (typeof globalThis.DecompressionStream !== 'function') {
     throw new Error(
       'This browser does not support DecompressionStream("deflate-raw"). Use a modern browser to inspect compressed .rpk files.'
@@ -80,7 +117,6 @@ async function inflateDeflateRawBounded(compressedBytes, maxOutputBytes) {
   const writer = stream.writable.getWriter();
   const reader = stream.readable.getReader();
 
-  // Feed input asynchronously while draining output to avoid backpressure deadlocks.
   const writePromise = (async () => {
     try {
       await writer.write(compressedBytes);
@@ -94,7 +130,6 @@ async function inflateDeflateRawBounded(compressedBytes, maxOutputBytes) {
       throw err;
     }
   })();
-  // Prevent unhandled rejection if the reader cancels early on overflow.
   writePromise.catch(() => {});
 
   const chunks = [];
@@ -107,8 +142,8 @@ async function inflateDeflateRawBounded(compressedBytes, maxOutputBytes) {
       if (!value || value.byteLength === 0) continue;
       total += value.byteLength;
       if (total > maxOutputBytes) {
-        await reader.cancel('Manifest exceeds maximum allowed uncompressed size.');
-        throw new Error('manifest.json exceeds the 512 KB decompressed safety cap.');
+        await reader.cancel(`${label} exceeds maximum allowed uncompressed size.`);
+        throw new Error(`${label} exceeds the ${Math.round(maxOutputBytes / 1024)} KB decompressed safety cap.`);
       }
       chunks.push(value);
     }
@@ -127,7 +162,7 @@ async function inflateDeflateRawBounded(compressedBytes, maxOutputBytes) {
   return out;
 }
 
-function locateManifestEntry(view, bytes, eocdOffset, len) {
+function indexCentralDirectory(view, bytes, eocdOffset, len) {
   const diskNumber = view.getUint16(eocdOffset + 4, true);
   const cdDisk = view.getUint16(eocdOffset + 6, true);
   const entriesOnDisk = view.getUint16(eocdOffset + 8, true);
@@ -160,7 +195,7 @@ function locateManifestEntry(view, bytes, eocdOffset, len) {
 
   const cdEnd = cdOffset + cdSize;
   let pos = cdOffset;
-  let manifestEntry = null;
+  const entries = new Map();
 
   for (let i = 0; i < totalEntries; i += 1) {
     if (pos + 46 > cdEnd) {
@@ -190,37 +225,32 @@ function locateManifestEntry(view, bytes, eocdOffset, len) {
       throw new Error(`Unsafe archive path detected: "${normalizedName}".`);
     }
 
-    if (normalizedName === 'manifest.json') {
-      if (
-        compressedSize === 0xffffffff ||
-        uncompressedSize === 0xffffffff ||
-        localHeaderOffset === 0xffffffff
-      ) {
-        throw new Error('ZIP64 manifest entry is not supported.');
-      }
-      manifestEntry = {
+    if (
+      compressedSize !== 0xffffffff &&
+      uncompressedSize !== 0xffffffff &&
+      localHeaderOffset !== 0xffffffff &&
+      !normalizedName.endsWith('/')
+    ) {
+      entries.set(normalizedName.toLowerCase(), {
+        path: normalizedName,
         compressionMethod,
         compressedSize,
         uncompressedSize,
         localHeaderOffset,
-      };
+      });
     }
 
     pos = nextPos;
   }
 
-  if (!manifestEntry) {
-    throw new Error('Root manifest.json was not found inside this .rpk archive.');
-  }
-
-  return manifestEntry;
+  return entries;
 }
 
-async function readManifestBytes(view, bytes, entry, len) {
+async function readZipEntryBytes(view, bytes, entry, len, maxBytes, label) {
   const { compressionMethod, compressedSize, uncompressedSize, localHeaderOffset } = entry;
 
-  if (uncompressedSize > MAX_MANIFEST_BYTES) {
-    throw new Error(`manifest.json exceeds the 512 KB cap (${uncompressedSize} bytes).`);
+  if (uncompressedSize > maxBytes) {
+    throw new Error(`${label} exceeds the ${Math.round(maxBytes / 1024)} KB cap (${uncompressedSize} bytes).`);
   }
 
   if (localHeaderOffset + 30 > len) {
@@ -235,23 +265,23 @@ async function readManifestBytes(view, bytes, entry, len) {
   const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
 
   if (dataStart > len || compressedSize > len - dataStart) {
-    throw new Error('Compressed manifest.json extends past end of file.');
+    throw new Error(`Compressed ${label} extends past end of file.`);
   }
 
   const payload = bytes.subarray(dataStart, dataStart + compressedSize);
 
   if (compressionMethod === 0) {
-    if (compressedSize > MAX_MANIFEST_BYTES) {
-      throw new Error('Stored manifest.json exceeds the 512 KB safety cap.');
+    if (compressedSize > maxBytes) {
+      throw new Error(`Stored ${label} exceeds the ${Math.round(maxBytes / 1024)} KB safety cap.`);
     }
-    return payload;
+    return payload.slice();
   }
 
   if (compressionMethod === 8) {
-    return inflateDeflateRawBounded(payload, MAX_MANIFEST_BYTES);
+    return inflateDeflateRawBounded(payload, maxBytes, label);
   }
 
-  throw new Error(`Unsupported ZIP compression method (${compressionMethod}) for manifest.json.`);
+  throw new Error(`Unsupported ZIP compression method (${compressionMethod}) for ${label}.`);
 }
 
 function parseManifestMetadata(manifestText) {
@@ -284,13 +314,15 @@ function parseManifestMetadata(manifestText) {
   const parsedCode = Number(manifest.versionCode);
   const versionCode = Number.isFinite(parsedCode) ? Math.trunc(parsedCode) : 0;
 
-  return { packageName, appName, versionName, versionCode };
+  const iconPath = normalizeIconRelPath(manifest.icon);
+
+  return { packageName, appName, versionName, versionCode, iconPath };
 }
 
 /**
  * Inspects a browser File/Blob containing a Xiaomi Vela .rpk archive.
- * @param {File | Blob} file
- * @returns {Promise<{packageName: string, appName: string, versionName: string, versionCode: number, sizeBytes: number, sha256: string}>}
+ * Extracts root manifest.json, computes SHA-256, and optionally extracts the
+ * validated raster icon (PNG/JPEG/WebP) declared in manifest.json.
  */
 export async function inspectRpkFile(file) {
   if (!file || typeof file.arrayBuffer !== 'function') {
@@ -311,16 +343,45 @@ export async function inspectRpkFile(file) {
     throw new Error('Invalid .rpk file size.');
   }
 
-  // Compute SHA-256 up front so insecure-context errors fail fast and honestly.
   const sha256 = await computeSha256Hex(buffer);
 
   const bytes = new Uint8Array(buffer);
   const view = new DataView(buffer);
   const eocdOffset = findEocdOffset(view, actualSize);
-  const entry = locateManifestEntry(view, bytes, eocdOffset, actualSize);
-  const manifestBytes = await readManifestBytes(view, bytes, entry, actualSize);
+  const entries = indexCentralDirectory(view, bytes, eocdOffset, actualSize);
+  const manifestEntry = entries.get('manifest.json');
+  if (!manifestEntry) {
+    throw new Error('Root manifest.json was not found inside this .rpk archive.');
+  }
+
+  const manifestBytes = await readZipEntryBytes(view, bytes, manifestEntry, actualSize, MAX_MANIFEST_BYTES, 'manifest.json');
   const manifestText = utf8Decoder.decode(manifestBytes);
   const meta = parseManifestMetadata(manifestText);
+
+  const candidates = [];
+  if (meta.iconPath) candidates.push(meta.iconPath);
+  candidates.push('common/logo.png', 'assets/icon.png', 'icon.png');
+
+  let extractedIconPath = null;
+  let iconMime = null;
+  let iconBytes = null;
+
+  for (const cand of candidates) {
+    const iconEntry = entries.get(cand.toLowerCase());
+    if (!iconEntry) continue;
+    try {
+      const rawIcon = await readZipEntryBytes(view, bytes, iconEntry, actualSize, MAX_ICON_BYTES, iconEntry.path);
+      const mime = detectRasterMime(rawIcon);
+      if (mime) {
+        extractedIconPath = iconEntry.path;
+        iconMime = mime;
+        iconBytes = rawIcon;
+        break;
+      }
+    } catch {
+      // Optional icon extraction never blocks valid .rpk inspection.
+    }
+  }
 
   return {
     packageName: meta.packageName,
@@ -329,5 +390,8 @@ export async function inspectRpkFile(file) {
     versionCode: meta.versionCode,
     sizeBytes: actualSize,
     sha256,
+    iconPath: extractedIconPath,
+    iconMime,
+    iconBytes,
   };
 }

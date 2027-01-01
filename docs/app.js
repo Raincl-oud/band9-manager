@@ -127,6 +127,10 @@ const I18N = {
     valRepoReq: 'Must be an https:// repository URL on github.com, gitlab.com, or codeberg.org (/owner/repo).',
     valDownloadReq: 'Must be a direct https:// release URL ending in .rpk on GitHub, GitLab, or Codeberg.',
     valDescReq: 'Write a plain-text description (8–220 characters, no HTML tags or links).',
+    previewLogoWaiting: 'Drop .rpk to extract app logo',
+    previewLogoExtracted: (path) => `Logo extracted (${path})`,
+    previewLogoMissing: 'No raster icon found in .rpk — using vector badge',
+    previewLogoNote: 'Live catalog card & Band 9 OLED preview. Extracted icons are sanitized via local canvas (64×64 PNG) before embedding.',
     themeToDark: 'Switch to dark theme',
     themeToLight: 'Switch to light theme',
     pageTitles: {
@@ -356,6 +360,10 @@ const I18N = {
     valRepoReq: 'Wajib URL https:// repositori di github.com, gitlab.com, atau codeberg.org (/owner/repo).',
     valDownloadReq: 'Wajib URL unduhan rilis langsung https:// berakhiran .rpk di GitHub, GitLab, atau Codeberg.',
     valDescReq: 'Tulis deskripsi teks biasa (8–220 karakter, tanpa tag HTML atau tautan).',
+    previewLogoWaiting: 'Masukkan .rpk untuk ekstrak logo otomatis',
+    previewLogoExtracted: (path) => `Logo terekstrak (${path})`,
+    previewLogoMissing: 'Icon raster tidak ditemukan di .rpk — memakai ikon vektor',
+    previewLogoNote: 'Pratinjau langsung kartu katalog & OLED Band 9. Logo hasil ekstrak dibersihkan via canvas lokal (PNG 64×64) sebelum masuk JSON.',
     themeToDark: 'Ganti ke tema gelap',
     themeToLight: 'Ganti ke tema terang',
     pageTitles: {
@@ -577,6 +585,84 @@ function validateTrustedRpkUrl(raw) {
 
 function isHexSha256(value) {
   return typeof value === 'string' && /^[0-9a-f]{64}$/i.test(value.trim());
+}
+
+function safeIconDataUrl(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!/^data:image\/(png|webp);base64,[A-Za-z0-9+/=]{16,24000}$/.test(trimmed)) return null;
+  return trimmed;
+}
+
+async function sanitizeIconViaCanvas(iconBytes, iconMime) {
+  if (!(iconBytes instanceof Uint8Array) || !iconMime || typeof document === 'undefined') {
+    return { dataUrl: null, accentColor: '#22D3EE' };
+  }
+  const blob = new Blob([iconBytes], { type: iconMime });
+  const objUrl = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('Failed to decode .rpk icon image.'));
+      image.src = objUrl;
+    });
+
+    const renderToSize = (size) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+      const scale = Math.min(size / Math.max(1, img.naturalWidth), size / Math.max(1, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * scale));
+      const h = Math.max(1, Math.round(img.naturalHeight * scale));
+      ctx.drawImage(img, Math.floor((size - w) / 2), Math.floor((size - h) / 2), w, h);
+      return { canvas, ctx };
+    };
+
+    const { canvas, ctx } = renderToSize(64);
+    let dataUrl = canvas.toDataURL('image/png');
+    if (dataUrl.length > 22000) {
+      dataUrl = renderToSize(48).canvas.toDataURL('image/png');
+    }
+
+    // Pick a vibrant dominant accent color from the icon pixels for the Band 9 OLED glow.
+    let accentColor = '#22D3EE';
+    try {
+      const px = ctx.getImageData(0, 0, 64, 64).data;
+      let bestScore = -1;
+      let bestRgb = null;
+      for (let i = 0; i < px.length; i += 16) {
+        const a = px[i + 3];
+        if (a < 180) continue;
+        const r = px[i];
+        const g = px[i + 1];
+        const b = px[i + 2];
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const sat = max === 0 ? 0 : (max - min) / max;
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        if (lum < 0.25 || lum > 0.9 || sat < 0.35) continue;
+        const score = sat * (1 - Math.abs(lum - 0.58));
+        if (score > bestScore) {
+          bestScore = score;
+          bestRgb = [r, g, b];
+        }
+      }
+      if (bestRgb) {
+        accentColor = `#${bestRgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+      }
+    } catch {
+      // Fall back to cyan accent.
+    }
+
+    return { dataUrl: safeIconDataUrl(dataUrl), accentColor };
+  } catch {
+    return { dataUrl: null, accentColor: '#22D3EE' };
+  } finally {
+    URL.revokeObjectURL(objUrl);
+  }
 }
 
 function formatBytes(bytes) {
@@ -875,15 +961,32 @@ function renderBandPreview(svgRoot, app, animate = false) {
       'font-family': mono, 'font-size': 16, 'font-weight': 700,
     }, 'REST 01:15'));
   } else {
-    stageGroup.appendChild(svgEl('rect', { x: 26, y: 134, width: 140, height: 112, rx: 22, fill: '#0C121B', stroke: accent, 'stroke-width': 2 }));
-    stageGroup.appendChild(svgEl('text', {
-      x: 96, y: 196, 'text-anchor': 'middle', fill: '#F8FAFC',
-      'font-family': mono, 'font-size': 26, 'font-weight': 800,
-    }, metricText));
-    stageGroup.appendChild(svgEl('text', {
-      x: 96, y: 224, 'text-anchor': 'middle', fill: '#94A3B8',
-      'font-family': mono, 'font-size': 10, 'letter-spacing': '0.14em',
-    }, metricLabel));
+    const safeLogo = safeIconDataUrl(app.iconDataUrl);
+    if (safeLogo) {
+      stageGroup.appendChild(svgEl('rect', { x: 46, y: 120, width: 100, height: 100, rx: 24, fill: '#0C121B', stroke: accent, 'stroke-width': 2 }));
+      stageGroup.appendChild(svgEl('image', {
+        x: 58, y: 132, width: 76, height: 76,
+        href: safeLogo, preserveAspectRatio: 'xMidYMid meet',
+      }));
+      stageGroup.appendChild(svgEl('text', {
+        x: 96, y: 248, 'text-anchor': 'middle', fill: '#F8FAFC',
+        'font-family': mono, 'font-size': 16, 'font-weight': 800,
+      }, `v${metricText.replace(/^v/i, '')}`));
+      stageGroup.appendChild(svgEl('text', {
+        x: 96, y: 268, 'text-anchor': 'middle', fill: '#94A3B8',
+        'font-family': mono, 'font-size': 10, 'letter-spacing': '0.14em',
+      }, metricLabel));
+    } else {
+      stageGroup.appendChild(svgEl('rect', { x: 26, y: 134, width: 140, height: 112, rx: 22, fill: '#0C121B', stroke: accent, 'stroke-width': 2 }));
+      stageGroup.appendChild(svgEl('text', {
+        x: 96, y: 196, 'text-anchor': 'middle', fill: '#F8FAFC',
+        'font-family': mono, 'font-size': 26, 'font-weight': 800,
+      }, metricText));
+      stageGroup.appendChild(svgEl('text', {
+        x: 96, y: 224, 'text-anchor': 'middle', fill: '#94A3B8',
+        'font-family': mono, 'font-size': 10, 'letter-spacing': '0.14em',
+      }, metricLabel));
+    }
   }
 
   rows.forEach((row, idx) => {
@@ -1279,6 +1382,11 @@ function buildAppCard(app) {
         'aria-disabled': 'true',
       }, t('comingSoon'));
 
+  const safeLogo = safeIconDataUrl(app.iconDataUrl);
+  const swatchInner = safeLogo
+    ? el('img', { className: 'app-logo-img', src: safeLogo, alt: '', loading: 'lazy' })
+    : makeMiniIcon(app.preview?.kind || app.id);
+
   return el('article', {
     className: `app-card${isSoon ? ' is-coming-soon' : ''}`,
     dataset: { appId: app.id },
@@ -1289,7 +1397,7 @@ function buildAppCard(app) {
           el('h3', { className: 'card-title', textContent: app.name }),
           el('p', { className: 'card-author', textContent: `${app.author} · ${app.category}` })
         ),
-        el('div', { className: 'card-swatch' }, makeMiniIcon(app.preview?.kind || app.id))
+        el('div', { className: 'card-swatch' }, swatchInner)
       ),
       el('p', { className: 'card-summary', textContent: localizedText(app.summary) }),
       el('div', { className: 'badge-row' }, ...badges),
@@ -1441,7 +1549,14 @@ async function handleRpkFile(file) {
 
   try {
     const meta = await inspectRpkFile(file);
-    state.inspectedRpk = meta;
+    let iconDataUrl = null;
+    let iconAccent = '#22D3EE';
+    if (meta.iconBytes && meta.iconMime) {
+      const sanitized = await sanitizeIconViaCanvas(meta.iconBytes, meta.iconMime);
+      iconDataUrl = sanitized.dataUrl;
+      iconAccent = sanitized.accentColor;
+    }
+    state.inspectedRpk = { ...meta, iconDataUrl, iconAccent };
     dom.inspectStatus.className = 'inspect-status is-ok';
     dom.inspectStatus.textContent = I18N[state.lang].inspectOk(meta);
 
@@ -1613,7 +1728,7 @@ function buildPrEntryObject() {
   if (offlineOnly) badges.push('Offline-Only');
   badges.push('Global');
 
-  return {
+  const entry = {
     id: slug,
     packageName: rawPkg,
     name: rawName,
@@ -1636,8 +1751,8 @@ function buildPrEntryObject() {
     description: { en: description, id: description },
     notes: { en: '', id: '' },
     preview: {
-      kind: slug,
-      themeColor: '#22D3EE',
+      kind: 'custom-rpk',
+      themeColor: state.inspectedRpk?.iconAccent || '#22D3EE',
       statusTime: '09:41',
       title: rawName,
       metric: rawVersion,
@@ -1649,6 +1764,30 @@ function buildPrEntryObject() {
       cta: 'OPEN',
     },
   };
+  if (state.inspectedRpk?.iconDataUrl) {
+    entry.iconDataUrl = state.inspectedRpk.iconDataUrl;
+  }
+  return entry;
+}
+
+function updateSubmitLivePreview(entry) {
+  if (!dom.submitBandSvg || !dom.submitLogoTile) return;
+  dom.submitPreviewName.textContent = entry.name;
+  dom.submitPreviewPkg.textContent = entry.packageName;
+
+  clearNode(dom.submitLogoTile);
+  const safeLogo = safeIconDataUrl(entry.iconDataUrl);
+  if (safeLogo) {
+    dom.submitLogoTile.appendChild(el('img', { className: 'app-logo-img', src: safeLogo, alt: '' }));
+    dom.submitLogoBadge.className = 'badge badge-emerald';
+    dom.submitLogoBadge.textContent = I18N[state.lang].previewLogoExtracted(state.inspectedRpk?.iconPath || 'icon');
+  } else {
+    dom.submitLogoTile.appendChild(makeMiniIcon(entry.id));
+    dom.submitLogoBadge.className = state.inspectedRpk ? 'badge badge-orange' : 'badge';
+    dom.submitLogoBadge.textContent = state.inspectedRpk ? t('previewLogoMissing') : t('previewLogoWaiting');
+  }
+
+  renderBandPreview(dom.submitBandSvg, entry, false);
 }
 
 function updateSubmitSnippet() {
@@ -1660,6 +1799,7 @@ function updateSubmitSnippet() {
   state.submitValid = validation.isValid;
 
   const entry = buildPrEntryObject();
+  updateSubmitLivePreview(entry);
   dom.jsonOutput.textContent = JSON.stringify(entry, null, 2);
 
   dom.copyJsonBtn.classList.toggle('is-disabled', !validation.isValid);
@@ -1779,6 +1919,11 @@ function cacheDom() {
   dom.detailHandoff = document.getElementById('detail-handoff');
 
   dom.submitDialog = document.getElementById('submit-dialog');
+  dom.submitBandSvg = document.getElementById('submit-band-svg');
+  dom.submitLogoTile = document.getElementById('submit-logo-tile');
+  dom.submitPreviewName = document.getElementById('submit-preview-name');
+  dom.submitPreviewPkg = document.getElementById('submit-preview-pkg');
+  dom.submitLogoBadge = document.getElementById('submit-logo-badge');
   dom.rpkDropzone = document.getElementById('rpk-dropzone');
   dom.rpkFileInput = document.getElementById('rpk-file-input');
   dom.inspectStatus = document.getElementById('inspect-status');

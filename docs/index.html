@@ -469,6 +469,33 @@
 
         <div class="inspect-status" id="inspect-status" hidden aria-live="polite"></div>
 
+        <div class="submit-preview-panel" id="submit-preview-panel">
+          <div class="submit-preview-capsule">
+            <div class="capsule-assembly capsule-mini">
+              <div class="capsule-shell capsule-shell-mini">
+                <div class="capsule-bezel">
+                  <div class="capsule-screen">
+                    <svg id="submit-band-svg" class="band-svg" viewBox="0 0 192 490" width="192" height="490" xmlns="http://www.w3.org/2000/svg"></svg>
+                  </div>
+                </div>
+                <span class="capsule-sheen" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="submit-preview-meta">
+            <div class="submit-preview-head">
+              <div class="submit-logo-tile" id="submit-logo-tile"></div>
+              <div class="submit-preview-titles">
+                <strong id="submit-preview-name">My QuickApp</strong>
+                <span class="mono-meta" id="submit-preview-pkg">com.example.quickapp</span>
+              </div>
+            </div>
+            <span class="badge" id="submit-logo-badge" data-i18n="previewLogoWaiting">Drop .rpk to extract app logo</span>
+            <p class="submit-preview-note" data-i18n="previewLogoNote">Live catalog card &amp; Band 9 OLED preview. Extracted icons are sanitized via local canvas (64×64 PNG) before embedding.</p>
+          </div>
+        </div>
+
         <form class="submit-form" id="submit-form" novalidate>
           <div class="form-grid">
             <div class="field">
