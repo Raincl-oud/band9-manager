@@ -1,0 +1,350 @@
+{
+    "schemaVersion":  1,
+    "apk":  {
+                "name":  "Band9 Manager",
+                "packageName":  "com.rafif.band9manager",
+                "version":  "0.15.7",
+                "versionCode":  11,
+                "minSdk":  26,
+                "targetSdk":  36,
+                "sizeBytes":  108336,
+                "sha256":  "12a583abf81033a64595c06ad24aaba49ca71348a8c86b6df25ca945938d8723",
+                "updatedAt":  "2027-01-01T02:27:04Z",
+                "downloadPath":  "downloads/Band9Manager.apk",
+                "permissions":  [
+                                    "BLUETOOTH",
+                                    "BLUETOOTH_ADMIN",
+                                    "BLUETOOTH_CONNECT",
+                                    "BLUETOOTH_SCAN"
+                                ]
+            },
+    "apps":  [
+                 {
+                     "id":  "klikband",
+                     "packageName":  "com.ashafizullah.klikband",
+                     "name":  "KlikBand",
+                     "manifestName":  "KlikBand",
+                     "author":  "ashafizullah",
+                     "category":  "lifestyle",
+                     "status":  "available",
+                     "version":  "1.28.0",
+                     "manifestVersion":  "1.28.0",
+                     "versionCode":  64,
+                     "sizeBytes":  1312252,
+                     "sha256":  "188bdac61451805b3c0d64e7b9027c83caf449f8d920133f1f7add9e1d9303da",
+                     "license":  "MIT",
+                     "offlineOnly":  true,
+                     "globalCompatible":  true,
+                     "badges":  [
+                                    "Open Source",
+                                    "Offline-Only",
+                                    "Global"
+                                ],
+                     "repoUrl":  "https://github.com/ashafizullah/klikband",
+                     "downloadUrl":  "https://github.com/ashafizullah/klikband/releases/download/v1.28.0/KlikBand-1.28.0.rpk",
+                     "summary":  {
+                                     "en":  "Tactile tasbih, habit, and tally counter engineered for crisp one-thumb operation on Band 9.",
+                                     "id":  "Penghitung tasbih, kebiasaan, dan tally dengan kontrol satu jempol yang responsif di Band 9."
+                                 },
+                     "description":  {
+                                         "en":  "KlikBand is a focused, fully offline multi-counter utility built for Xiaomi Smart Band 9. Track daily dhikr, reps, laps, or inventory counts with subtle haptic milestones, persistent local presets, and distraction-free OLED contrast tailored to narrow wrist displays.",
+                                         "id":  "KlikBand adalah aplikasi multi-counter offline yang fokus dan ringan untuk Xiaomi Smart Band 9. Catat dzikir harian, repetisi, putaran, atau stok dengan getaran pengingat halus, preset lokal permanen, dan kontras OLED tinggi yang nyaman di layar sempit."
+                                     },
+                     "notes":  {
+                                   "en":  "Verified directly against official GitHub release v1.28.0 (KlikBand-1.28.0.rpk). Runs entirely on-device with zero companion app required.",
+                                   "id":  "Terverifikasi langsung dari rilis resmi GitHub v1.28.0 (KlikBand-1.28.0.rpk). Berjalan sepenuhnya di perangkat tanpa aplikasi pendamping."
+                               },
+                     "preview":  {
+                                     "kind":  "klikband",
+                                     "themeColor":  "#22D3EE",
+                                     "statusTime":  "09:41",
+                                     "title":  "KlikBand",
+                                     "metric":  "1,420",
+                                     "metricLabel":  "TAPS",
+                                     "rows":  [
+                                                  {
+                                                      "label":  "TARGET",
+                                                      "value":  "1,500"
+                                                  },
+                                                  {
+                                                      "label":  "MODE",
+                                                      "value":  "HAPTIC"
+                                                  }
+                                              ],
+                                     "cta":  "TAP +1"
+                                 }
+                 },
+                 {
+                     "id":  "band-remote",
+                     "packageName":  "com.marvis.bandremote",
+                     "name":  "Band Remote",
+                     "manifestName":  "腕控",
+                     "author":  "Re-fanren",
+                     "category":  "utilities",
+                     "status":  "available",
+                     "version":  "0.3.0",
+                     "manifestVersion":  "1.0.8",
+                     "versionCode":  8,
+                     "sizeBytes":  38038,
+                     "sha256":  "e0cf21360014e553989bceb2d688796078e0f2b0f1552a72c30588e5f41aa01f",
+                     "license":  "MIT",
+                     "offlineOnly":  false,
+                     "globalCompatible":  true,
+                     "badges":  [
+                                    "Open Source",
+                                    "Companion",
+                                    "Global"
+                                ],
+                     "repoUrl":  "https://github.com/Re-fanren/band-remote",
+                     "downloadUrl":  "https://github.com/Re-fanren/band-remote/releases/download/v0.3.0/band-watch-v0.3.0.rpk",
+                     "summary":  {
+                                     "en":  "Wrist remote control for media playback, camera shutter, and paired desktop or phone actions.",
+                                     "id":  "Kontrol jarak jauh dari pergelangan untuk pemutaran media, shutter kamera, dan aksi perangkat."
+                                 },
+                     "description":  {
+                                         "en":  "Band Remote turns your Smart Band 9 into a responsive directional and media controller. Trigger track skips, adjust volume, fire remote triggers, and navigate companion sessions from a compact high-contrast wrist deck.",
+                                         "id":  "Band Remote mengubah Smart Band 9 menjadi pengontrol media dan navigasi yang responsif. Pindahkan lagu, atur volume, picu aksi jarak jauh, dan kelola sesi pendamping dari layar pergelangan yang ringkas."
+                                     },
+                     "notes":  {
+                                   "en":  "Inside GitHub release v0.3.0 (band-watch-v0.3.0.rpk), the internal manifest declares name \"腕控\" at version 1.0.8 (versionCode 8). That label is expected inside Band9 Manager\u0027s staging card. Requires companion link for remote actions.",
+                                   "id":  "Di dalam rilis GitHub v0.3.0 (band-watch-v0.3.0.rpk), manifest internal mencantumkan nama \"腕控\" versi 1.0.8 (versionCode 8). Label tersebut normal saat muncul di kartu staging Band9 Manager. Membutuhkan tautan pendamping untuk aksi jarak jauh."
+                               },
+                     "preview":  {
+                                     "kind":  "band-remote",
+                                     "themeColor":  "#FB923C",
+                                     "statusTime":  "09:41",
+                                     "title":  "Band Remote",
+                                     "metric":  "PLAY",
+                                     "metricLabel":  "MEDIA DECK",
+                                     "rows":  [
+                                                  {
+                                                      "label":  "LINK",
+                                                      "value":  "ACTIVE"
+                                                  },
+                                                  {
+                                                      "label":  "VOL",
+                                                      "value":  "68%"
+                                                  }
+                                              ],
+                                     "cta":  "SHUTTER"
+                                 }
+                 },
+                 {
+                     "id":  "miband-devbox",
+                     "packageName":  "com.sucharek.devbox",
+                     "name":  "MiBand DevBox",
+                     "manifestName":  "DevBox",
+                     "author":  "Sucharek233",
+                     "category":  "developer",
+                     "status":  "available",
+                     "version":  "1.0.0",
+                     "manifestVersion":  "1.0.0",
+                     "versionCode":  1,
+                     "sizeBytes":  30584,
+                     "sha256":  "c5139fca0063513bde30e528a9e79ed9921b39c10875c9a0ea6a13e97b6897b6",
+                     "license":  "GPL-3.0",
+                     "offlineOnly":  true,
+                     "globalCompatible":  true,
+                     "badges":  [
+                                    "Open Source",
+                                    "Offline-Only",
+                                    "Dev Tool"
+                                ],
+                     "repoUrl":  "https://github.com/Sucharek233/MiBand-DevBox",
+                     "downloadUrl":  "https://github.com/Sucharek233/MiBand-DevBox/releases/download/v1.0.0/com.sucharek.devbox.release.1.0.0.rpk",
+                     "summary":  {
+                                     "en":  "On-wrist developer toolbox for inspecting Vela device info, sensors, and runtime diagnostics.",
+                                     "id":  "Kotak peralatan developer di pergelangan untuk memeriksa info perangkat Vela, sensor, dan diagnostik."
+                                 },
+                     "description":  {
+                                         "en":  "MiBand DevBox exposes live hardware readouts, display geometry, sensor values, and quick diagnostic checks directly on your Band 9. Essential for QuickApp authors testing Vela API behavior without tethering to a desktop logcat stream.",
+                                         "id":  "MiBand DevBox menampilkan data perangkat keras langsung, geometri layar, pembacaan sensor, dan cek diagnostik cepat langsung di Band 9. Sangat berguna bagi pembuat QuickApp yang menguji API Vela tanpa bergantung pada komputer."
+                                     },
+                     "notes":  {
+                                   "en":  "Verified directly against official GitHub release v1.0.0 (com.sucharek.devbox.release.1.0.0.rpk). Internal manifest name is \"DevBox\". GPL-3.0 licensed.",
+                                   "id":  "Terverifikasi langsung dari rilis resmi GitHub v1.0.0 (com.sucharek.devbox.release.1.0.0.rpk). Nama manifest internal adalah \"DevBox\". Berlisensi GPL-3.0."
+                               },
+                     "preview":  {
+                                     "kind":  "miband-devbox",
+                                     "themeColor":  "#34D399",
+                                     "statusTime":  "09:41",
+                                     "title":  "DevBox",
+                                     "metric":  "192x490",
+                                     "metricLabel":  "VIEWPORT",
+                                     "rows":  [
+                                                  {
+                                                      "label":  "API",
+                                                      "value":  "VELA 1.0"
+                                                  },
+                                                  {
+                                                      "label":  "ACC",
+                                                      "value":  "9.81 m/s²"
+                                                  }
+                                              ],
+                                     "cta":  "SENSORS"
+                                 }
+                 },
+                 {
+                     "id":  "bandauth",
+                     "packageName":  "com.rafif.bandauth",
+                     "name":  "BandAuth",
+                     "manifestName":  "BandAuth",
+                     "author":  "Band9 Manager",
+                     "category":  "utilities",
+                     "status":  "coming_soon",
+                     "version":  null,
+                     "manifestVersion":  null,
+                     "versionCode":  null,
+                     "sizeBytes":  null,
+                     "sha256":  null,
+                     "license":  "Planned OSS",
+                     "offlineOnly":  true,
+                     "globalCompatible":  true,
+                     "badges":  [
+                                    "Offline-Only",
+                                    "Coming Soon"
+                                ],
+                     "repoUrl":  "https://github.com/Raincl-oud/band9-manager",
+                     "downloadUrl":  null,
+                     "summary":  {
+                                     "en":  "Offline 2FA / TOTP authenticator showing 6-digit RFC 6238 codes right on your wrist.",
+                                     "id":  "Autentikator 2FA / TOTP offline yang menampilkan kode 6 digit RFC 6238 langsung di pergelangan."
+                                 },
+                     "description":  {
+                                         "en":  "Planned first-party QuickApp delivering fully offline HMAC-SHA1 TOTP codes with a synchronized 30-second countdown arc and zero cloud sync. Secrets remain strictly local on the band.",
+                                         "id":  "QuickApp pihak pertama yang sedang direncanakan untuk kode TOTP HMAC-SHA1 offline penuh dengan penghitung mundur 30 detik tanpa sinkronisasi cloud. Secret tersimpan lokal di band."
+                                     },
+                     "notes":  {
+                                   "en":  "In planning as part of the Band9 Manager First-Party Pack. No `.rpk` artifact or SHA-256 hash is published yet.",
+                                   "id":  "Dalam tahap perencanaan sebagai bagian dari First-Party Pack Band9 Manager. Belum ada file `.rpk` atau hash SHA-256 yang dirilis."
+                               },
+                     "preview":  {
+                                     "kind":  "bandauth",
+                                     "themeColor":  "#22D3EE",
+                                     "statusTime":  "09:41",
+                                     "title":  "BandAuth",
+                                     "metric":  "482 917",
+                                     "metricLabel":  "GITHUB · 18S",
+                                     "rows":  [
+                                                  {
+                                                      "label":  "TYPE",
+                                                      "value":  "TOTP-SHA1"
+                                                  },
+                                                  {
+                                                      "label":  "SYNC",
+                                                      "value":  "OFFLINE"
+                                                  }
+                                              ],
+                                     "cta":  "NEXT CODE"
+                                 }
+                 },
+                 {
+                     "id":  "wristpass",
+                     "packageName":  "com.rafif.wristpass",
+                     "name":  "WristPass",
+                     "manifestName":  "WristPass",
+                     "author":  "Band9 Manager",
+                     "category":  "utilities",
+                     "status":  "coming_soon",
+                     "version":  null,
+                     "manifestVersion":  null,
+                     "versionCode":  null,
+                     "sizeBytes":  null,
+                     "sha256":  null,
+                     "license":  "Planned OSS",
+                     "offlineOnly":  true,
+                     "globalCompatible":  true,
+                     "badges":  [
+                                    "Offline-Only",
+                                    "Coming Soon"
+                                ],
+                     "repoUrl":  "https://github.com/Raincl-oud/band9-manager",
+                     "downloadUrl":  null,
+                     "summary":  {
+                                     "en":  "Offline QR and barcode wallet with automatic 100% OLED brightness boost for fast scans.",
+                                     "id":  "Dompet QR dan barcode offline dengan penambah kecerahan OLED 100% otomatis untuk pemindaian cepat."
+                                 },
+                     "description":  {
+                                         "en":  "Planned lightweight wallet keeping transit passes, membership cards, and check-in QR codes ready offline. Automatically raises screen brightness while a pass is open, then restores your previous level on exit.",
+                                         "id":  "Dompet ringan yang direncanakan untuk menyimpan kartu member, tiket, dan QR check-in secara offline. Kecerahan layar naik otomatis saat kartu dibuka dan kembali normal saat ditutup."
+                                     },
+                     "notes":  {
+                                   "en":  "In planning as part of the Band9 Manager First-Party Pack. No `.rpk` artifact or SHA-256 hash is published yet.",
+                                   "id":  "Dalam tahap perencanaan sebagai bagian dari First-Party Pack Band9 Manager. Belum ada file `.rpk` atau hash SHA-256 yang dirilis."
+                               },
+                     "preview":  {
+                                     "kind":  "wristpass",
+                                     "themeColor":  "#F1F5F9",
+                                     "statusTime":  "09:41",
+                                     "title":  "WristPass",
+                                     "metric":  "QR READY",
+                                     "metricLabel":  "MEMBER PASS",
+                                     "rows":  [
+                                                  {
+                                                      "label":  "BRIGHT",
+                                                      "value":  "AUTO 100%"
+                                                  },
+                                                  {
+                                                      "label":  "CARDS",
+                                                      "value":  "3 STORED"
+                                                  }
+                                              ],
+                                     "cta":  "NEXT PASS"
+                                 }
+                 },
+                 {
+                     "id":  "bandlift",
+                     "packageName":  "com.rafif.bandlift",
+                     "name":  "BandLift",
+                     "manifestName":  "BandLift",
+                     "author":  "Band9 Manager",
+                     "category":  "fitness",
+                     "status":  "coming_soon",
+                     "version":  null,
+                     "manifestVersion":  null,
+                     "versionCode":  null,
+                     "sizeBytes":  null,
+                     "sha256":  null,
+                     "license":  "Planned OSS",
+                     "offlineOnly":  true,
+                     "globalCompatible":  true,
+                     "badges":  [
+                                    "Offline-Only",
+                                    "Coming Soon"
+                                ],
+                     "repoUrl":  "https://github.com/Raincl-oud/band9-manager",
+                     "downloadUrl":  null,
+                     "summary":  {
+                                     "en":  "Minimalist gym strength logger with set/rep/weight tracking and haptic auto-rest timers.",
+                                     "id":  "Pencatat latihan beban minimalis dengan log set/rep/beban dan timer istirahat getar otomatis."
+                                 },
+                     "description":  {
+                                         "en":  "Planned strength training companion built for sweaty gym sessions. Log working sets in two taps without pulling out your phone, backed by customizable haptic rest countdowns and clean local session history.",
+                                         "id":  "Pendamping latihan beban yang dirancang agar mudah dipakai saat berolahraga. Catat set dalam dua ketukan tanpa mengambil ponsel, lengkap dengan hitung mundur istirahat getar dan riwayat lokal."
+                                     },
+                     "notes":  {
+                                   "en":  "In planning as part of the Band9 Manager First-Party Pack. No `.rpk` artifact or SHA-256 hash is published yet.",
+                                   "id":  "Dalam tahap perencanaan sebagai bagian dari First-Party Pack Band9 Manager. Belum ada file `.rpk` atau hash SHA-256 yang dirilis."
+                               },
+                     "preview":  {
+                                     "kind":  "bandlift",
+                                     "themeColor":  "#FB923C",
+                                     "statusTime":  "09:41",
+                                     "title":  "BandLift",
+                                     "metric":  "60 KG",
+                                     "metricLabel":  "BENCH · 3/4",
+                                     "rows":  [
+                                                  {
+                                                      "label":  "REPS",
+                                                      "value":  "8 / 8"
+                                                  },
+                                                  {
+                                                      "label":  "REST",
+                                                      "value":  "01:15"
+                                                  }
+                                              ],
+                                     "cta":  "LOG SET"
+                                 }
+                 }
+             ]
+}

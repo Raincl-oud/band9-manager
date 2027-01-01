@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Band9 Manager — Offline QuickApp Catalog</title>
+  <meta name="description" content="Open-source, verified QuickApp (.rpk) catalog and zero-Internet Bluetooth installer for Global Xiaomi Smart Band 9.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F5F3EE" id="meta-theme-color">
+  <script>
+    (function () {
+      var theme = 'light';
+      try {
+        var stored = localStorage.getItem('band9-theme');
+        if (stored === 'dark' || stored === 'light') {
+          theme = stored;
+        }
+      } catch (e) {}
+      var root = document.documentElement;
+      root.dataset.theme = theme;
+      root.style.colorScheme = theme;
+      var meta = document.getElementById('meta-theme-color');
+      if (meta) {
+        meta.setAttribute('content', theme === 'dark' ? '#0A0E14' : '#F5F3EE');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#catalog" data-i18n="skipToCatalog">Skip to catalog</a>
+
+  <header class="site-header" id="top">
+    <div class="header-inner">
+      <a class="brand" href="#top" aria-label="Band9 Manager Home">
+        <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="6" y="2.25" width="12" height="19.5" rx="6" stroke="currentColor" stroke-width="1.75"/>
+          <path d="M9.5 11.75L12 14.25L14.5 11.75" stroke="#0891B2" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M12 7.5V13.75" stroke="#0891B2" stroke-width="1.75" stroke-linecap="round"/>
+          <path d="M9.75 17.25H14.25" stroke="#059669" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-wordmark">BAND9 <span class="brand-slash" aria-hidden="true">//</span> CATALOG</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Primary">
+        <a class="nav-link" href="#catalog" data-i18n="navCatalog">Catalog</a>
+        <a class="nav-link" href="#setup" data-i18n="navSetup">Setup Guide</a>
+        <button class="nav-link nav-btn" type="button" id="open-submit-btn" data-i18n="navSubmit">Submit .rpk</button>
+      </nav>
+
+      <div class="header-controls">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="id" aria-pressed="false">ID</button>
+        </div>
+
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch to dark theme" title="Switch to dark theme">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-title" class="hero-title hero-anim hero-anim-1" data-i18n="heroTitle">Verified QuickApps for Band 9. Installed fully offline.</h1>
+          <p class="hero-lead hero-anim hero-anim-2" data-i18n="heroLead">Browse open-source .rpk releases with real SHA-256 checksums, download directly from GitHub, and flash over local Bluetooth using the zero-Internet Android installer.</p>
+
+          <div class="hero-actions hero-anim hero-anim-2">
+            <a class="btn btn-primary" id="apk-download-btn" href="downloads/Band9Manager.apk" download="Band9Manager.apk">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12"/>
+                <path d="m7 10 5 5 5-5"/>
+                <path d="M5 21h14"/>
+              </svg>
+              <span data-i18n="downloadApk">Download Band9 Manager APK</span>
+            </a>
+            <a class="btn btn-secondary" href="#catalog" data-i18n="exploreCatalog">Explore Catalog</a>
+          </div>
+
+          <div class="apk-meta-row hero-anim hero-anim-2" id="apk-meta-row">
+            <span class="mono-meta" id="apk-version-meta">v0.9.5 · API 26–36</span>
+            <span class="meta-sep" aria-hidden="true">/</span>
+            <span class="mono-meta" id="apk-size-meta">88.8 KB</span>
+            <span class="meta-sep" aria-hidden="true">/</span>
+            <span class="mono-meta" id="apk-date-meta">2027-01-01</span>
+          </div>
+
+          <section class="proof-ledger hero-anim hero-anim-2" aria-labelledby="proof-title">
+            <div class="proof-head">
+              <h2 id="proof-title" class="proof-title" data-i18n="proofTitle">Zero-Internet Proof</h2>
+              <span class="status-pill status-emerald">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+                <span data-i18n="noInternetBadge">NO INTERNET</span>
+              </span>
+            </div>
+
+            <div class="proof-perms" id="apk-permissions-list" aria-label="Declared Android permissions">
+              <span class="perm-tag">BLUETOOTH</span>
+              <span class="perm-tag">BLUETOOTH_ADMIN</span>
+              <span class="perm-tag">BLUETOOTH_CONNECT</span>
+              <span class="perm-tag">BLUETOOTH_SCAN</span>
+            </div>
+
+            <div class="proof-hash-row">
+              <span class="proof-hash-label" data-i18n="apkShaLabel">APK SHA-256</span>
+              <code class="hash-code" id="apk-sha-value">Pending release sync</code>
+              <button type="button" class="copy-chip" id="copy-apk-sha-btn" hidden>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                <span data-i18n="copy">Copy</span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <div class="hero-stage hero-anim hero-anim-3">
+          <div class="stage-frame">
+            <div class="stage-header">
+              <span class="stage-label" id="hero-preview-name">KlikBand</span>
+              <span class="stage-dims">192 × 490 OLED</span>
+            </div>
+
+            <div class="capsule-assembly" id="hero-capsule-assembly">
+              <div class="strap strap-top" aria-hidden="true"></div>
+              <div class="capsule-shell" role="img" aria-label="Interactive Xiaomi Smart Band 9 screen preview">
+                <div class="capsule-bezel">
+                  <div class="capsule-screen">
+                    <svg id="hero-band-svg" class="band-svg" viewBox="0 0 192 490" width="192" height="490" xmlns="http://www.w3.org/2000/svg"></svg>
+                  </div>
+                </div>
+                <span class="capsule-sheen" aria-hidden="true"></span>
+              </div>
+              <div class="strap strap-bottom" aria-hidden="true"></div>
+            </div>
+
+            <div class="stage-switcher" id="hero-app-switcher" role="group" aria-label="Preview catalog app on Band 9"></div>
+            <p class="stage-caption" id="hero-preview-caption"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="catalog-section" id="catalog" aria-labelledby="catalog-heading">
+      <div class="section-header">
+        <div class="section-title-group">
+          <h2 id="catalog-heading" class="section-title" data-i18n="catalogHeading">QuickApp Catalog</h2>
+          <p class="section-subtitle" id="catalog-count" aria-live="polite"></p>
+        </div>
+
+        <a class="bandbbs-link" href="https://www.bandbbs.cn/" target="_blank" rel="noopener noreferrer">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M3.6 9h16.8M3.6 15h16.8"/>
+            <path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+          </svg>
+          <span class="bandbbs-copy">
+            <strong data-i18n="bandbbsTitle">BandBBS Fallback</strong>
+            <span data-i18n="bandbbsNote">CN community archive — verify Global firmware compatibility</span>
+          </span>
+          <svg class="ext-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7M8 7h9v9"/>
+          </svg>
+        </a>
+      </div>
+
+      <div class="catalog-toolbar" id="catalog-toolbar">
+        <div class="toolbar-inner">
+          <div class="search-field">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="m20 20-3.5-3.5"/>
+            </svg>
+            <input type="search" id="catalog-search" class="search-input" autocomplete="off" spellcheck="false" placeholder="Search apps, authors, or packages…" aria-label="Search catalog">
+            <button type="button" class="search-clear" id="search-clear-btn" aria-label="Clear search" hidden>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="filter-tabs-wrap" role="tablist" aria-label="Filter by category">
+            <span class="filter-pill-bg" id="filter-pill-bg" aria-hidden="true"></span>
+            <button type="button" role="tab" class="filter-tab is-active" data-filter="all" aria-selected="true" data-i18n="catAll">All</button>
+            <button type="button" role="tab" class="filter-tab" data-filter="utilities" aria-selected="false" data-i18n="catUtilities">Utilities</button>
+            <button type="button" role="tab" class="filter-tab" data-filter="fitness" aria-selected="false" data-i18n="catFitness">Fitness</button>
+            <button type="button" role="tab" class="filter-tab" data-filter="lifestyle" aria-selected="false" data-i18n="catLifestyle">Lifestyle</button>
+            <button type="button" role="tab" class="filter-tab" data-filter="developer" aria-selected="false" data-i18n="catDeveloper">Developer</button>
+            <button type="button" role="tab" class="filter-tab" data-filter="coming_soon" aria-selected="false" data-i18n="catComingSoon">Coming Soon</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="catalog-grid" id="catalog-grid" aria-live="polite"></div>
+
+      <div class="state-panel" id="catalog-error" hidden>
+        <p class="state-title" data-i18n="errorTitle">Unable to load catalog.json</p>
+        <p class="state-desc" id="catalog-error-msg"></p>
+        <button type="button" class="btn btn-secondary" id="catalog-retry-btn" data-i18n="retry">Retry</button>
+      </div>
+
+      <div class="state-panel" id="catalog-empty" hidden>
+        <p class="state-title" data-i18n="emptyTitle">No matching QuickApps</p>
+        <p class="state-desc" data-i18n="emptyDesc">Adjust your search terms or switch back to all categories.</p>
+        <button type="button" class="btn btn-secondary" id="clear-filters-btn" data-i18n="clearFilters">Clear Filters</button>
+      </div>
+    </section>
+
+    <section class="setup-section" id="setup" aria-labelledby="setup-heading">
+      <div class="setup-grid">
+        <div class="setup-intro">
+          <h2 id="setup-heading" class="section-title" data-i18n="setupHeading">HyperOS &amp; Mi Fitness Setup</h2>
+          <p class="setup-lead" data-i18n="setupLead">Four steps to install verified .rpk packages alongside the official Google Play Store Mi Fitness app — without modded APKs or cloud relays.</p>
+
+          <div class="setup-progress-box">
+            <div class="progress-meta">
+              <span data-i18n="progressLabel">Checklist Progress</span>
+              <span class="mono-meta" id="setup-progress-text">0 / 4</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" id="setup-progress-bar">
+              <div class="progress-fill" id="setup-progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="channel-note">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 8v4M12 16h.01"/>
+            </svg>
+            <p data-i18n="channelNote">Band9 Manager automatically releases Bluetooth RFCOMM Channel 5 when you leave the app so Mi Fitness notifications and health sync resume uninterrupted.</p>
+          </div>
+        </div>
+
+        <ol class="checklist" id="setup-checklist"></ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <span class="brand-wordmark">BAND9 <span class="brand-slash" aria-hidden="true">//</span> CATALOG</span>
+        <p class="footer-note" data-i18n="footerNote">Direct links to official open-source GitHub releases. Third-party .rpk binaries are never re-hosted without author permission.</p>
+      </div>
+
+      <div class="footer-links">
+        <a href="https://github.com/Raincl-oud/band9-manager" target="_blank" rel="noopener noreferrer" data-i18n="footerRepo">GitHub Repository</a>
+        <a href="https://www.bandbbs.cn/" target="_blank" rel="noopener noreferrer" data-i18n="footerBandbbs">BandBBS (CN)</a>
+        <button type="button" class="footer-link-btn" id="footer-submit-btn" data-i18n="navSubmit">Submit .rpk</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- App Detail Sheet -->
+  <dialog id="app-detail-dialog" closedby="any" aria-labelledby="detail-title">
+    <div class="dialog-shell detail-shell">
+      <div class="dialog-bar">
+        <div class="detail-bar-meta">
+          <span class="mono-meta" id="detail-category"></span>
+          <span class="meta-sep" aria-hidden="true">/</span>
+          <span class="mono-meta" id="detail-package"></span>
+        </div>
+        <button type="button" class="dialog-close" data-close-dialog="app-detail-dialog" aria-label="Close detail view">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="detail-body">
+        <div class="detail-preview-col">
+          <div class="capsule-assembly capsule-compact">
+            <div class="capsule-shell capsule-shell-compact">
+              <div class="capsule-bezel">
+                <div class="capsule-screen">
+                  <svg id="detail-band-svg" class="band-svg" viewBox="0 0 192 490" width="192" height="490" xmlns="http://www.w3.org/2000/svg"></svg>
+                </div>
+              </div>
+              <span class="capsule-sheen" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-info-col">
+          <h2 id="detail-title" class="detail-title"></h2>
+          <div class="badge-row" id="detail-badges"></div>
+          <p class="detail-desc" id="detail-description"></p>
+          <p class="detail-note" id="detail-notes"></p>
+
+          <dl class="detail-ledger" id="detail-ledger"></dl>
+
+          <div class="detail-hash-box" id="detail-hash-box">
+            <div class="hash-box-head">
+              <span class="proof-hash-label">SHA-256</span>
+              <button type="button" class="copy-chip" id="detail-copy-sha-btn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                <span data-i18n="copySha">Copy SHA-256</span>
+              </button>
+            </div>
+            <code class="hash-code hash-code-full" id="detail-sha-value"></code>
+          </div>
+
+          <div class="detail-actions">
+            <a class="btn btn-primary" id="detail-download-btn" href="#" target="_blank" rel="noopener noreferrer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12"/>
+                <path d="m7 10 5 5 5-5"/>
+                <path d="M5 21h14"/>
+              </svg>
+              <span data-i18n="downloadRpk">Download .rpk</span>
+            </a>
+            <span class="btn btn-disabled" id="detail-soon-pill" hidden data-i18n="comingSoon">Coming Soon</span>
+            <a class="btn btn-secondary" id="detail-repo-btn" href="#" target="_blank" rel="noopener noreferrer" data-i18n="viewSource">GitHub Source</a>
+            <button type="button" class="btn btn-ghost" id="detail-share-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+              <span data-i18n="copyShareLink">Copy Share Link</span>
+            </button>
+          </div>
+
+          <div class="handoff-steps" id="detail-handoff">
+            <h3 class="handoff-title" data-i18n="handoffTitle">3-Step Offline Handoff</h3>
+            <ol class="handoff-list">
+              <li data-i18n="handoff1">Download the .rpk from the official GitHub release above and copy its SHA-256.</li>
+              <li data-i18n="handoff2">Open the downloaded file with Band9 Manager (or use Share → Band9 Manager).</li>
+              <li data-i18n="handoff3">Tap Verify Clipboard inside the staging card, confirm the emerald match, and install.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Submit .rpk PR Generator Dialog -->
+  <dialog id="submit-dialog" closedby="any" aria-labelledby="submit-title">
+    <div class="dialog-shell submit-shell">
+      <div class="dialog-bar">
+        <h2 id="submit-title" class="dialog-heading" data-i18n="submitTitle">Submit Your .rpk</h2>
+        <button type="button" class="dialog-close" data-close-dialog="submit-dialog" aria-label="Close submit dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="submit-body">
+        <p class="submit-lead" data-i18n="submitLead">Inspect any .rpk locally in your browser to extract manifest metadata and compute its exact SHA-256 hash — zero files are ever uploaded.</p>
+
+        <div class="dropzone" id="rpk-dropzone" tabindex="0" role="button" aria-label="Select or drop an .rpk file to inspect locally">
+          <input type="file" id="rpk-file-input" class="visually-hidden" accept=".rpk,.zip,application/zip,application/octet-stream">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <path d="m17 8-5-5-5 5"/>
+            <path d="M12 3v12"/>
+          </svg>
+          <span class="dropzone-title" id="dropzone-title" data-i18n="dropTitle">Drop .rpk file here or click to browse</span>
+          <span class="dropzone-hint" id="dropzone-hint" data-i18n="dropHint">Max 16 MB · Reads root manifest.json + Web Crypto SHA-256 locally</span>
+        </div>
+
+        <div class="inspect-status" id="inspect-status" hidden aria-live="polite"></div>
+
+        <form class="submit-form" id="submit-form" novalidate>
+          <div class="form-grid">
+            <label class="field">
+              <span data-i18n="fAppName">Display Name</span>
+              <input type="text" id="f-name" placeholder="KlikBand" required>
+            </label>
+            <label class="field">
+              <span data-i18n="fPackage">Package Name</span>
+              <input type="text" id="f-package" class="mono-input" placeholder="com.example.app" required>
+            </label>
+            <label class="field">
+              <span data-i18n="fVersion">Release Version</span>
+              <input type="text" id="f-version" class="mono-input" placeholder="1.0.0" required>
+            </label>
+            <label class="field">
+              <span data-i18n="fAuthor">Author</span>
+              <input type="text" id="f-author" placeholder="your-github-handle" required>
+            </label>
+            <label class="field">
+              <span data-i18n="fCategory">Category</span>
+              <select id="f-category">
+                <option value="utilities">Utilities</option>
+                <option value="fitness">Fitness</option>
+                <option value="lifestyle">Lifestyle</option>
+                <option value="developer">Developer</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="fLicense">License</span>
+              <input type="text" id="f-license" class="mono-input" value="MIT" placeholder="MIT / GPL-3.0">
+            </label>
+            <label class="field field-span-2">
+              <span data-i18n="fRepoUrl">GitHub Repository URL (https://)</span>
+              <input type="url" id="f-repo" class="mono-input" placeholder="https://github.com/owner/repo" required>
+            </label>
+            <label class="field field-span-2">
+              <span data-i18n="fDownloadUrl">Direct Release .rpk URL (https://)</span>
+              <input type="url" id="f-download" class="mono-input" placeholder="https://github.com/owner/repo/releases/download/v1.0.0/app.rpk" required>
+            </label>
+            <label class="field field-span-2">
+              <span data-i18n="fSummaryEn">Summary (English)</span>
+              <input type="text" id="f-summary-en" placeholder="Short one-line description of what your QuickApp does.">
+            </label>
+            <label class="field field-span-2">
+              <span data-i18n="fSummaryId">Summary (Bahasa Indonesia)</span>
+              <input type="text" id="f-summary-id" placeholder="Deskripsi singkat satu baris tentang fungsi QuickApp.">
+            </label>
+          </div>
+
+          <label class="checkbox-inline">
+            <input type="checkbox" id="f-offline" checked>
+            <span data-i18n="fOfflineOnly">Runs fully offline (no companion phone app required)</span>
+          </label>
+        </form>
+
+        <div class="snippet-wrap">
+          <div class="snippet-head">
+            <span class="proof-hash-label">docs/data/catalog.json</span>
+            <div class="snippet-actions">
+              <button type="button" class="copy-chip" id="copy-json-btn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                <span data-i18n="copyJson">Copy JSON</span>
+              </button>
+              <a class="btn btn-primary btn-compact" href="https://github.com/Raincl-oud/band9-manager/edit/main/docs/data/catalog.json" target="_blank" rel="noopener noreferrer" data-i18n="openPr">Open GitHub PR</a>
+            </div>
+          </div>
+          <p class="snippet-warn" id="snippet-warn" hidden></p>
+          <pre class="json-output" id="json-output"></pre>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
