@@ -1,8 +1,13 @@
 # Version Tracker
 
-Current: **0.15.8**
+Current: **0.19.8**
 
 ## History
+- 2027-01-01 | **0.19.8** (from 0.15.8) | `+0M +4m +0f` | Restructure web catalog into 3 tabs (Install, Catalog, Docs) with prominent Submit .rpk CTAs and direct APK catalog routing
+  - `minor`: Add dedicated Install tab with intro, APK download, and 3-step quick start inside a 3-tab shell
+  - `minor`: Add automatic ?tab=catalog routing from Band9 Manager APK with zero-FOUC tab initialization
+  - `minor`: Add high-visibility Submit .rpk CTA buttons across the header, Install, Catalog, and Docs views
+  - `minor`: Replace the setup progress checklist with a structured Read-mode Documentation tab and FAQ
 - 2027-01-01 | **0.15.8** (from 0.15.7) | `+0M +0m +1f` | Fix mobile responsive grid overflow and add repository documentation
   - `fix`: Prevent horizontal overflow on narrow mobile viewports by using minmax(0, 1fr) in responsive CSS grids
 - 2027-01-01 | **0.15.7** (from 0.9.5) | `+0M +6m +2f` | Ship public static Web Catalog and zero-Internet APK v2 upgrade

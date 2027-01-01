@@ -92,7 +92,7 @@ public final class MainActivity extends Activity implements Band9Session.Callbac
     private static final int MAX_LOG_CHARS = 32_000;
     private static final int MAX_RPK_BYTES = 16 * 1024 * 1024;
     private static final int MAX_LOG_BYTES = 64 * 1024 * 1024;
-    private static final String URL_CATALOG = "https://raincl-oud.github.io/band9-manager/";
+    private static final String URL_CATALOG = "https://raincl-oud.github.io/band9-manager/?tab=catalog";
     private static final String URL_BANDBBS = "https://www.bandbbs.cn/";
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());

@@ -3,13 +3,13 @@
     "apk":  {
                 "name":  "Band9 Manager",
                 "packageName":  "com.rafif.band9manager",
-                "version":  "0.15.7",
-                "versionCode":  11,
+                "version":  "0.19.8",
+                "versionCode":  12,
                 "minSdk":  26,
                 "targetSdk":  36,
                 "sizeBytes":  108336,
-                "sha256":  "12a583abf81033a64595c06ad24aaba49ca71348a8c86b6df25ca945938d8723",
-                "updatedAt":  "2027-01-01T02:27:04Z",
+                "sha256":  "c36e59c7a43cc58c4299ed00150e1b5edee5939ee0b3673f9ba7a67310d15edf",
+                "updatedAt":  "2027-01-01T04:45:16Z",
                 "downloadPath":  "downloads/Band9Manager.apk",
                 "permissions":  [
                                     "BLUETOOTH",
